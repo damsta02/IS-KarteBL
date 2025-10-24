@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import React from "react";
 import axios from "axios";
 import AdminEventHandle from "../components/AdminEventHandle";
+import expired from "../components/Expired";
 
 //ovoj komponenti pristupa administrator.
 export const EventList = () => {
@@ -72,22 +73,22 @@ export const EventList = () => {
                 <div className={`p-4 flex-1 relative ${event.odobren==="aktivan" ? 'bg-green-100' : ''}`}>
                   {(event.odobren==="aktivan") && (
                     <div className="absolute top-1 right-1 text-green-500 font-bold text-sm opacity-80">
-                    Odobren
+                    {`Odobren ${expired(event) ? " istekao" : ""}`}
                   </div>
                   )}
                   {(event.odobren==="sakriven") && (
                     <div className="absolute top-1 right-1 text-blue-500 font-bold text-sm opacity-80">
-                    Sakriven
+                    {`Sakriven ${expired(event) ? " istekao" : ""}`}
                   </div>
                   )}
                   {(event.odobren==="azuriran") && (
                     <div className="absolute top-1 right-1 text-red-500 font-bold text-sm opacity-80">
-                    Azuriran
+                    {`Azuriran ${expired(event) ? " istekao" : ""}`}
                   </div>
                   )}
                   {(event.odobren==="zahtjev") && (
                     <div className="absolute top-1 right-1 text-yellow-500 font-bold text-sm opacity-80">
-                    Zahtjev
+                    {`Zahtjev ${expired(event) ? " istekao" : ""}`}
                   </div>
                   )}
                   <h2 className="text-xl font-semibold">{event.naziv}</h2>

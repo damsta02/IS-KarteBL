@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { jwtDecode } from "jwt-decode";
 import axios from "axios";
 import OrganizatorEventHandle from "../components/OrganizatorEventHandle.jsx";
+import expired from "../components/Expired.jsx";
 
 export const OrganizatorEvents = () => {
     const [organizatorMail, setOrganizatorMail] = useState(null);
@@ -151,7 +152,7 @@ export const OrganizatorEvents = () => {
                                     ...styles.status,
                                     color: dogadjaj.odobren === 'aktivan' ? '#4CAF50' : '#FF5722'
                                 }}>
-                                    {dogadjaj.odobren}
+                                    {`${dogadjaj.odobren} ${expired(dogadjaj) ? " istekao" : ""}`}
                                 </p>
                             </div>
                             <button 

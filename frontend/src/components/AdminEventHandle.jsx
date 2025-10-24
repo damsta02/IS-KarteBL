@@ -3,6 +3,7 @@ import Event from "./Event";
 import EventPreview from "./EventPreview";
 import Input from "./Input";
 import {jwtDecode} from 'jwt-decode'
+import expired from "./Expired";
 
 const AdminEventHandle = ({ isVisible, setIsVisible , event}) =>{
 
@@ -150,7 +151,7 @@ const AdminEventHandle = ({ isVisible, setIsVisible , event}) =>{
                                 <button className="bg-blue-600 text-white rounded-full hover:bg-blue-700 transition w-[8.5rem] h-[3rem]" onClick={() => openPreview()}>
                                     Pregledaj
                                 </button>
-                                {(event.odobren!=="aktivan")&&
+                                {(event.odobren!=="aktivan"&& (!expired(event)))&&
                                 <button className="bg-blue-600 text-white py-2 rounded-full hover:bg-blue-700 transition w-[8.5rem] h-[3rem]"onClick={() => setIsApproveVisable(true)} >
                                     Odobri
                                 </button>
@@ -165,7 +166,7 @@ const AdminEventHandle = ({ isVisible, setIsVisible , event}) =>{
                                     Obriši
                                 </button>
                                 }
-                                {(event.odobren!=="zahtjev"&&event.odobren!=="sakriven"&&event.odobren!=="azuriran")&&
+                                {(event.odobren!=="zahtjev"&&event.odobren!=="sakriven"&&event.odobren!=="azuriran"&& (!expired(event)))&&
                                 <button className="bg-blue-600 text-white rounded-full hover:bg-blue-700 transition w-[8.5rem] h-[3rem]" onClick={() => setIsUkloniVisable(true)}>
                                     Sakrij
                                 </button>

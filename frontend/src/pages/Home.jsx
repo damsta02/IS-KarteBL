@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
 import Event from "../components/Event";
+import expired from "../components/Expired";
 
 const Home = ({ updateRoutes }) => {
   const [events, setEvents] = useState([]);
@@ -24,7 +25,8 @@ const Home = ({ updateRoutes }) => {
 
   useEffect(() => {
     events.forEach((event) => {
-      if(event.odobren === "aktivan")
+      
+      if((event.odobren === "aktivan")&&(!expired(event)))
         updateRoutes(event.id);
     });
   }, [events, updateRoutes]);
@@ -33,7 +35,7 @@ const Home = ({ updateRoutes }) => {
     <div className="flex flex-wrap justify-center items-center">
       {events.length > 0 ? (
         events.map((event, index) => (
-          (event.odobren === "aktivan") && (
+          ((event.odobren === "aktivan")&&(!expired(event))) && (
             <Event
               id={event.id}
               key={index}
