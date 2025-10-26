@@ -3,6 +3,8 @@ import Event from "../components/Event";
 import EventPreview from "../components/EventPreview";
 import React, { useState} from "react";
 import { jwtDecode } from "jwt-decode";
+import CreateEventForm from "./CalendarTest";
+import expired from "../components/Expired";
 
 
 
@@ -26,7 +28,7 @@ export function TicketForm({ numberOfTickets, setNumberOfTickets, add="" }) {
             <Input name={"Karta"+add+index}fieldType="outlined-required" labelText="Naziv karte" />
             <Input name={"Cijena"+add+index}fieldType="number" labelText="Cijena karte u KM*" minValue={0} maxValue={1000} />
             {/*<Input name={"BonusInfo"+add+index}fieldType="outlined-required" labelText="Dodatne informacije" />*/}
-            <Input name={"NumTickets"+add+index}fieldType="number" labelText="Broj karata*" minValue={1} maxValue={100000}/>
+            <Input name={"NumTickets"+add+index}fieldType="number" labelText="Broj karata*" minValue={1} maxValue={1000000}/>
           </div>
         ))}
       </div>
@@ -50,33 +52,10 @@ const CreateEvent = ()=>{
       }
     };
   
-  
+  const [selected, setSelected] = useState({ datum: "", vrijeme: "" });
 
-  const [date, setDate] = useState('');
-  const [time, setTime] = useState('');
-  const [errors, setErrors] = useState({ date: '', time: '' });
 
-  const validateDate = (value) => {
-    const dateRegex = /^(0[1-9]|[12][0-9]|3[01]).(0[1-9]|1[0-2]).\d{4}.$/;
-    return dateRegex.test(value) ? '' : 'Pogrešan format. Koristi dd.mm.yyyy.';
-  };
-
-  const validateTime = (value) => {
-    const timeRegex = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
-    return timeRegex.test(value) ? '' : 'Pogrešan format. Koristi hh:mm';
-  };
-
-  const handleDateChange = (e) => {
-    const value = e.target.value;
-    setDate(value);
-    setErrors((prev) => ({ ...prev, date: validateDate(value) }));
-  };
-
-  const handleTimeChange = (e) => {
-    const value = e.target.value;
-    setTime(value);
-    setErrors((prev) => ({ ...prev, time: validateTime(value) }));
-  };
+  const handleDateChange = ({ datum, vrijeme }) => setSelected({ datum, vrijeme });
 
   const [isVisible, setIsVisible] = useState(false);
     
@@ -108,12 +87,19 @@ const CreateEvent = ()=>{
 
     const handleSubmit = async () => {
       const naziv = document.getElementsByName("Naslov")[0]?.value || "";
-      const datum = document.getElementsByName("Datum")[0]?.value || "";
-      const vrijeme = (document.getElementsByName("Vrijeme")[0]?.value + ":00") || "";
       const lokacija = document.getElementsByName("Lokacija")[0]?.value || "";
       const opis = document.getElementsByName("Opis")[0]?.value || "";
-      
-      const formattedDatum = datum.replace(/\.$/, "").split(".").reverse().join("-");
+      for (let i = 0; i < numberOfTickets; i++) {
+          const maxBrojKarata = document.getElementsByName("NumTickets" + i)[0]?.value;
+          const cijena = document.getElementsByName("Cijena" + i)[0]?.value;
+          const vrstaKarte = document.getElementsByName("Karta" + i)[0]?.value;
+          if(maxBrojKarata==="" || cijena ==="" || vrstaKarte ===""){
+            alert("Failed to create event");
+            return;
+          }
+      }
+
+
     
       const token = JSON.parse(localStorage.getItem("token"));
       if (!token) {
@@ -145,14 +131,19 @@ const CreateEvent = ()=>{
     
       const event = {
         naziv,
-        datum: formattedDatum,
-        vrijeme,
+        datum: selected.datum.replace(/\.$/, "").split(".").reverse().join("-"),
+        vrijeme: selected.vrijeme,
         lokacija,
         opis,
         administratorId,
         organizatorId,
         odobren,
       };
+
+      if(expired(event)){
+        alert("Datum mora biti u buducnosti");
+        return;
+      }
     
       const formData = new FormData();
       const jsonBlob = new Blob([JSON.stringify(event)], { type: "application/json" });
@@ -226,13 +217,10 @@ const CreateEvent = ()=>{
 
 
             <Input name="Lokacija"fieldType='outlined-required' labelText = 'Lokacija dogadjaja'></Input>
-            <Input name="Datum"fieldType='outlined-required' labelText = 'Datum dogadjaja (dd.mm.yyyy.)' defaultValue={date} onBlur={handleDateChange}></Input>
-            {errors.date && <p className="text-red-600">{errors.date}</p>}
-            <Input name="Vrijeme"fieldType='outlined-required' labelText = 'Vrijeme dogadjaja (hh:mm)' defaultValue={time} onBlur={handleTimeChange}></Input>
-            {errors.time && <p className="text-red-600">{errors.time}</p>}
+            <CreateEventForm onDateChange={handleDateChange}></CreateEventForm>
             <Input name="Opis"fieldType='textArea' size = '70.5rem'rows = {10} labelText = 'Unesite opis događaja*' defaultValue ="" helperText='' maxHh='100rem'></Input>
             <TicketForm numberOfTickets={numberOfTickets} setNumberOfTickets={setNumberOfTickets}></TicketForm>
-            <Event key={refreshKey} Picture={showIMG} Title={document.getElementsByName("Naslov")[0]?.value} Date={(document.getElementsByName("Datum")[0]?.value||"") +" u "+ (document.getElementsByName("Vrijeme")[0]?.value||"")+"h"} Location={document.getElementsByName("Lokacija")[0]?.value} Lnk={false}></Event>
+            <Event key={refreshKey} Picture={showIMG} Title={document.getElementsByName("Naslov")[0]?.value} Date={(selected.datum) +" u "+ (selected.vrijeme.slice(0, 5))+"h"} Location={document.getElementsByName("Lokacija")[0]?.value} Lnk={false}></Event>
             <div className="flex gap-10">
                 <button className="bg-blue-600 text-white rounded-full hover:bg-blue-700 transition w-[8.5rem] h-[3rem]"onClick={refreshEvent}>
                   Osvježi
@@ -269,8 +257,8 @@ const CreateEvent = ()=>{
                 naslov={document.getElementsByName("Naslov")[0]?.value}
                 showIMG={showIMG}
                 lokacija={document.getElementsByName("Lokacija")[0]?.value}
-                datum={document.getElementsByName("Datum")[0]?.value}
-                vrijeme={document.getElementsByName("Vrijeme")[0]?.value}
+                datum={selected.datum}
+                vrijeme={selected.vrijeme.slice(0, 5)}
                 opis={document.getElementsByName("Opis")[0]?.value}
                 tickets={numberOfTickets}
               />

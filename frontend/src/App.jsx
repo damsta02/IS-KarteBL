@@ -15,7 +15,6 @@ import { OrganizatorEvents } from "./pages/OrganizatorEvents";
 import { UserProvider } from "./utils/UserContext";
 import ProtectedRoute from "./components/ProtectedRoute";
 import { PregledPoruka } from "./pages/PregledPoruka";
-import updateEvent from "./pages/UpdateEvent"
 import UpdateEvent from "./pages/UpdateEvent";
 
 const AppContent = () => {
