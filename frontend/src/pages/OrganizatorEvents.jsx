@@ -11,6 +11,15 @@ export const OrganizatorEvents = () => {
     const [error, setError] = useState(null);
     const [token, setToken] = useState(null);
     const [selectedEvent, setSelectedEvent] = useState(null);
+    const [currentPage, setCurrentPage] = useState(1);
+    const eventsPerPage = 15; // br dogadjaja po stranici
+
+    // Kada se promijeni stranica, automatski skroluj na vrh
+    useEffect(() => {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    }, [currentPage]);
+
+
 
     const statusOrder = {
         "azuriran odbijen":1,
@@ -77,7 +86,14 @@ export const OrganizatorEvents = () => {
                         })
                     );
                     dogadjajiSaSlikama.sort((a, b) => {
-                        return statusOrder[a.odobren] - statusOrder[b.odobren];
+                        // Prvo poredi po statusu 
+                        const statusCompare = statusOrder[a.odobren] - statusOrder[b.odobren];
+                        if (statusCompare !== 0) return statusCompare;
+
+                        // Ako imaju isti status, poredi po datumu
+                        const dateA = new Date(`${a.datum}T${a.vrijeme}`);
+                        const dateB = new Date(`${b.datum}T${b.vrijeme}`);
+                            return dateA - dateB; // najraniji datumi prvi
                       });
 
                     setDogadjaji(dogadjajiSaSlikama);
@@ -92,6 +108,12 @@ export const OrganizatorEvents = () => {
             fetchDogadjaji();
         }
     }, [organizatorMail, token]);
+
+    
+    const indexOfLastEvent = currentPage * eventsPerPage;
+    const indexOfFirstEvent = indexOfLastEvent - eventsPerPage;
+    const currentEvents = dogadjaji.slice(indexOfFirstEvent, indexOfLastEvent);
+
 
     
     useEffect(() => {
@@ -118,7 +140,7 @@ export const OrganizatorEvents = () => {
             {error && <p style={styles.error}>{error}</p>}
 
             <div style={styles.cardsContainer}>
-                {dogadjaji.map(dogadjaj => (
+                {currentEvents.map(dogadjaj => (
                     <div key={dogadjaj.id} style={styles.card}>
                         <div style={styles.imageContainer}>
                             {dogadjaj.slikaUrl ? (
@@ -152,7 +174,8 @@ export const OrganizatorEvents = () => {
                                     ...styles.status,
                                     color: dogadjaj.odobren === 'aktivan' ? '#4CAF50' : '#FF5722'
                                 }}>
-                                    {`${dogadjaj.odobren} ${expired(dogadjaj) ? " istekao" : ""}`}
+                                   {/* {`${dogadjaj.odobren} ${expired(dogadjaj) ? " istekao" : ""}`} */}
+                                   {expired(dogadjaj) ? "istekao" : dogadjaj.odobren}
                                 </p>
                             </div>
                             <button 
@@ -165,6 +188,41 @@ export const OrganizatorEvents = () => {
                     </div>
                 ))}
             </div>
+
+                {/*  Dugmad za strane */}
+<div style={styles.paginationContainer}>
+  <button
+    onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+    disabled={currentPage === 1}
+    style={{
+      ...styles.paginationButton,
+      opacity: currentPage === 1 ? 0.5 : 1
+    }}
+  >
+    ← Prethodna
+  </button>
+
+  <span style={styles.pageIndicator}>
+    Stranica {currentPage} / {Math.ceil(dogadjaji.length / eventsPerPage)}
+  </span>
+
+  <button
+    onClick={() =>
+      setCurrentPage(prev =>
+        Math.min(prev + 1, Math.ceil(dogadjaji.length / eventsPerPage))
+      )
+    }
+    disabled={currentPage === Math.ceil(dogadjaji.length / eventsPerPage)}
+    style={{
+      ...styles.paginationButton,
+      opacity:
+        currentPage === Math.ceil(dogadjaji.length / eventsPerPage) ? 0.5 : 1
+    }}
+  >
+    Sledeća →
+  </button>
+</div>
+
             {selectedEvent &&(    
                 <OrganizatorEventHandle isVisible={!!selectedEvent} setIsVisible={() => setSelectedEvent(null)} event={selectedEvent}/>  
             )}
@@ -172,7 +230,34 @@ export const OrganizatorEvents = () => {
     );
 };
 
+
 const styles = {
+
+//dugmad za navigaciju
+  paginationContainer: {
+  width: '100%',
+  display: 'flex',
+  justifyContent: 'center',
+  alignItems: 'center',
+  marginTop: '30px',
+  gap: '15px'
+},
+paginationButton: {
+  backgroundColor: '#3498db',
+  color: '#fff',
+  border: 'none',
+  padding: '10px 18px',
+  borderRadius: '6px',
+  cursor: 'pointer',
+  transition: 'background-color 0.3s ease',
+  fontSize: '1em'
+},
+pageIndicator: {
+  fontWeight: 'bold',
+  color: '#2c3e50'
+},
+
+
     container: {
         maxWidth: '1200px',
         margin: '0 auto',
@@ -276,7 +361,8 @@ const styles = {
         textAlign: 'center',
         padding: '20px',
         fontWeight: 'bold'
-    }
+    }    
+
 };
 
 
