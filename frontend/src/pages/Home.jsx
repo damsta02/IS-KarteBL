@@ -90,12 +90,12 @@ const currentEvents = activeEvents.slice(indexOfFirstEvent, indexOfLastEvent);
   </button>
 
   <span className="text-lg font-semibold">
-    Stranica {currentPage} / {Math.ceil(events.length / eventsPerPage)}
+    Stranica {currentPage} / {Math.ceil(activeEvents.length / eventsPerPage)}
   </span>
 
   <button
-    onClick={() => setCurrentPage(prev => Math.min(prev + 1, Math.ceil(events.length / eventsPerPage)))}
-    disabled={currentPage === Math.ceil(events.length / eventsPerPage)}
+    onClick={() => setCurrentPage(prev => Math.min(prev + 1, Math.ceil(activeEvents.length / eventsPerPage)))}
+    disabled={currentPage === Math.ceil(activeEvents.length / eventsPerPage)}
     className="px-4 py-2 bg-blue-500 text-white rounded disabled:opacity-50"
   >
     Sljedeća →
