@@ -11,19 +11,25 @@ export const OrganizatorEvents = () => {
     const [error, setError] = useState(null);
     const [token, setToken] = useState(null);
     const [selectedEvent, setSelectedEvent] = useState(null);
+    const [currentPage, setCurrentPage] = useState(1);
+    const [searchQuery, setSearchQuery] = useState(""); //za pretragu
+    const eventsPerPage = 15;
+
+    useEffect(() => {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    }, [currentPage]);
 
     const statusOrder = {
-        "azuriran odbijen":1,
+        "azuriran odbijen": 1,
         "aktivan": 2,
         "azuriran": 3,
-        "odbijen":4,
+        "odbijen": 4,
         "zahtjev": 5,
         "sakriven": 6
-      };
+    };
 
     useEffect(() => {
         const tokenString = localStorage.getItem("token");
-        
         if (tokenString) {
             try {
                 const token = JSON.parse(tokenString);
@@ -43,7 +49,6 @@ export const OrganizatorEvents = () => {
         if (organizatorMail && token && organizatorMail !== "Nema prijavljenog organizatora") {
             const fetchDogadjaji = async () => {
                 try {
-                   
                     const response = await axios.get(
                         `http://localhost:9000/organizatori/email/${organizatorMail}`,
                         {
@@ -53,7 +58,6 @@ export const OrganizatorEvents = () => {
                         }
                     );
 
-                   
                     const dogadjajiSaSlikama = await Promise.all(
                         response.data.dogadjaji.map(async (dogadjaj) => {
                             try {
@@ -66,8 +70,6 @@ export const OrganizatorEvents = () => {
                                         responseType: "blob"
                                     }
                                 );
-                                
-                                
                                 const slikaUrl = URL.createObjectURL(imageResponse.data);
                                 return { ...dogadjaj, slikaUrl };
                             } catch (imageError) {
@@ -76,9 +78,14 @@ export const OrganizatorEvents = () => {
                             }
                         })
                     );
+
                     dogadjajiSaSlikama.sort((a, b) => {
-                        return statusOrder[a.odobren] - statusOrder[b.odobren];
-                      });
+                        const statusCompare = statusOrder[a.odobren] - statusOrder[b.odobren];
+                        if (statusCompare !== 0) return statusCompare;
+                        const dateA = new Date(`${a.datum}T${a.vrijeme}`);
+                        const dateB = new Date(`${b.datum}T${b.vrijeme}`);
+                        return dateA - dateB;
+                    });
 
                     setDogadjaji(dogadjajiSaSlikama);
                 } catch (error) {
@@ -88,12 +95,20 @@ export const OrganizatorEvents = () => {
                     setLoading(false);
                 }
             };
-
             fetchDogadjaji();
         }
     }, [organizatorMail, token]);
 
-    
+    // Filtriranje događaja prema nazivu
+    const filteredEvents = dogadjaji.filter((dogadjaj) =>
+        dogadjaj.naziv.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+
+    // Paginacija 
+    const indexOfLastEvent = currentPage * eventsPerPage;
+    const indexOfFirstEvent = indexOfLastEvent - eventsPerPage;
+    const currentEvents = filteredEvents.slice(indexOfFirstEvent, indexOfLastEvent);
+
     useEffect(() => {
         return () => {
             dogadjaji.forEach(dogadjaj => {
@@ -107,72 +122,172 @@ export const OrganizatorEvents = () => {
     return (
         <div style={styles.container}>
             <h1 style={styles.header}>Moji događaji:</h1>
-            
+
+            {/* Polje za pretragu */}
+            <div style={styles.searchContainer}>
+                <input
+                    type="text"
+                    placeholder="Pretraži po nazivu događaja..."
+                    value={searchQuery}
+                    onChange={(e) => {
+                        setSearchQuery(e.target.value);
+                        setCurrentPage(1); // resetuj na prvu stranicu kada se filtrira
+                    }}
+                    style={styles.searchInput}
+                />
+            </div>
+
             {loading && (
                 <div style={styles.loadingContainer}>
                     <div style={styles.spinner}></div>
                     <p>Učitavanje događaja...</p>
                 </div>
             )}
-            
+
             {error && <p style={styles.error}>{error}</p>}
 
             <div style={styles.cardsContainer}>
-                {dogadjaji.map(dogadjaj => (
-                    <div key={dogadjaj.id} style={styles.card}>
-                        <div style={styles.imageContainer}>
-                            {dogadjaj.slikaUrl ? (
-                                <img 
-                                    src={dogadjaj.slikaUrl} 
-                                    alt={dogadjaj.naziv}
-                                    style={styles.image}
-                                />
-                            ) : (
-                                <div style={styles.imagePlaceholder}>
-                                    Nema dostupne slike
-                                </div>
-                            )}
-                        </div>
-                        <div style={styles.cardContent}>
-                            <h3 style={styles.eventTitle}>{dogadjaj.naziv}</h3>
-                            <div style={styles.eventDetails}>
-                                <p style={styles.detailItem}>
-                                    <span style={styles.detailLabel}>Datum:</span> 
-                                    {new Date(dogadjaj.datum).toLocaleDateString()}
-                                </p>
-                                <p style={styles.detailItem}>
-                                    <span style={styles.detailLabel}>Vrijeme:</span> 
-                                    {dogadjaj.vrijeme.slice(0, 5)}
-                                </p>
-                                <p style={styles.detailItem}>
-                                    <span style={styles.detailLabel}>Lokacija:</span> 
-                                    {dogadjaj.lokacija}
-                                </p>
-                                <p style={{
-                                    ...styles.status,
-                                    color: dogadjaj.odobren === 'aktivan' ? '#4CAF50' : '#FF5722'
-                                }}>
-                                    {`${dogadjaj.odobren} ${expired(dogadjaj) ? " istekao" : ""}`}
-                                </p>
+                {currentEvents.length === 0 && !loading ? (
+                    <p style={{ textAlign: "center", color: "#777" }}>
+                        Nema događaja koji odgovaraju pretrazi.
+                    </p>
+                ) : (
+                    currentEvents.map(dogadjaj => (
+                        <div key={dogadjaj.id} style={styles.card}>
+                            <div style={styles.imageContainer}>
+                                {dogadjaj.slikaUrl ? (
+                                    <img
+                                        src={dogadjaj.slikaUrl}
+                                        alt={dogadjaj.naziv}
+                                        style={styles.image}
+                                    />
+                                ) : (
+                                    <div style={styles.imagePlaceholder}>
+                                        Nema dostupne slike
+                                    </div>
+                                )}
                             </div>
-                            <button 
-                                style={styles.button}
-                                onClick={() => setSelectedEvent(dogadjaj)}
-                            >
-                                Pregledaj
-                            </button>
+                            <div style={styles.cardContent}>
+                                <h3 style={styles.eventTitle}>{dogadjaj.naziv}</h3>
+                                <div style={styles.eventDetails}>
+                                    <p style={styles.detailItem}>
+                                        <span style={styles.detailLabel}>Datum:</span>
+                                        {new Date(dogadjaj.datum).toLocaleDateString()}
+                                    </p>
+                                    <p style={styles.detailItem}>
+                                        <span style={styles.detailLabel}>Vrijeme:</span>
+                                        {dogadjaj.vrijeme.slice(0, 5)}
+                                    </p>
+                                    <p style={styles.detailItem}>
+                                        <span style={styles.detailLabel}>Lokacija:</span>
+                                        {dogadjaj.lokacija}
+                                    </p>
+                                    <p style={{
+                                        ...styles.status,
+                                        color: dogadjaj.odobren === 'aktivan' ? '#4CAF50' : '#FF5722'
+                                    }}>
+                                        {expired(dogadjaj) ? "istekao" : dogadjaj.odobren}
+                                    </p>
+                                </div>
+                                <button
+                                    style={styles.button}
+                                    onClick={() => setSelectedEvent(dogadjaj)}
+                                >
+                                    Pregledaj
+                                </button>
+                            </div>
                         </div>
-                    </div>
-                ))}
+                    ))
+                )}
             </div>
-            {selectedEvent &&(    
-                <OrganizatorEventHandle isVisible={!!selectedEvent} setIsVisible={() => setSelectedEvent(null)} event={selectedEvent}/>  
+
+            {/* Dugmad za strane */}
+            {filteredEvents.length > eventsPerPage && (
+                <div style={styles.paginationContainer}>
+                    <button
+                        onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                        disabled={currentPage === 1}
+                        style={{
+                            ...styles.paginationButton,
+                            opacity: currentPage === 1 ? 0.5 : 1
+                        }}
+                    >
+                        ← Prethodna
+                    </button>
+
+                    <span style={styles.pageIndicator}>
+                        Stranica {currentPage} / {Math.ceil(filteredEvents.length / eventsPerPage)}
+                    </span>
+
+                    <button
+                        onClick={() =>
+                            setCurrentPage(prev =>
+                                Math.min(prev + 1, Math.ceil(filteredEvents.length / eventsPerPage))
+                            )
+                        }
+                        disabled={currentPage === Math.ceil(filteredEvents.length / eventsPerPage)}
+                        style={{
+                            ...styles.paginationButton,
+                            opacity:
+                                currentPage === Math.ceil(filteredEvents.length / eventsPerPage)
+                                    ? 0.5
+                                    : 1
+                        }}
+                    >
+                        Sljedeća →
+                    </button>
+                </div>
+            )}
+
+            {selectedEvent && (
+                <OrganizatorEventHandle
+                    isVisible={!!selectedEvent}
+                    setIsVisible={() => setSelectedEvent(null)}
+                    event={selectedEvent}
+                />
             )}
         </div>
     );
 };
 
 const styles = {
+    searchContainer: {
+        display: "flex",
+        justifyContent: "center",
+        marginBottom: "25px",
+    },
+    searchInput: {
+        width: "60%",
+        padding: "10px 15px",
+        borderRadius: "8px",
+        border: "1px solid #ccc",
+        fontSize: "1em",
+        outline: "none",
+        transition: "border-color 0.3s",
+    },
+
+    paginationContainer: {
+        width: '100%',
+        display: 'flex',
+        justifyContent: 'center',
+        alignItems: 'center',
+        marginTop: '30px',
+        gap: '15px'
+    },
+    paginationButton: {
+        backgroundColor: '#3498db',
+        color: '#fff',
+        border: 'none',
+        padding: '10px 18px',
+        borderRadius: '6px',
+        cursor: 'pointer',
+        transition: 'background-color 0.3s ease',
+        fontSize: '1em'
+    },
+    pageIndicator: {
+        fontWeight: 'bold',
+        color: '#2c3e50'
+    },
     container: {
         maxWidth: '1200px',
         margin: '0 auto',
@@ -196,9 +311,9 @@ const styles = {
         boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)',
         overflow: 'hidden',
         transition: 'transform 0.3s ease',
-        ':hover': {
-            transform: 'translateY(-5px)'
-        }
+        maxWidth: '300px', //  kad ima samo jedan dogadjaj
+       
+        
     },
     imageContainer: {
         height: '200px',
@@ -250,10 +365,7 @@ const styles = {
         borderRadius: '8px',
         cursor: 'pointer',
         fontSize: '1em',
-        transition: 'background-color 0.3s ease',
-        ':hover': {
-            backgroundColor: '#2980b9'
-        }
+        transition: 'background-color 0.3s ease'
     },
     loadingContainer: {
         display: 'flex',
@@ -279,7 +391,6 @@ const styles = {
     }
 };
 
-
 const injectGlobalStyles = () => {
     if (typeof document !== 'undefined' && !document.getElementById('spin-animation')) {
         const style = document.createElement('style');
@@ -293,6 +404,5 @@ const injectGlobalStyles = () => {
         document.head.appendChild(style);
     }
 };
-
 
 injectGlobalStyles();
