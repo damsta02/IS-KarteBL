@@ -9,8 +9,12 @@ export const EventList = () => {
   const [events, setEvents] = useState([]);
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
-  const eventsPerPage = 15;
   const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState("svi");
+  const [sortOrder, setSortOrder] = useState("rastuce"); 
+
+  const eventsPerPage = 15;
+
 
 
 
@@ -66,14 +70,66 @@ export const EventList = () => {
   }, [currentPage]);
 
   // Filtriraj događaje po nazivu
-  const filteredEvents = events.filter(event =>
-  event.naziv.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredEvents = events.filter(event => {
+  const matchesSearch = event.naziv.toLowerCase().includes(searchTerm.toLowerCase());
+  const isExpired = expired(event);
+
+  const matchesStatus =
+    statusFilter === "svi"
+      ? true
+      : statusFilter === "istekao"
+      ? isExpired
+      : statusFilter === "aktivan"
+      ? event.odobren === "aktivan" && !isExpired
+      : event.odobren === statusFilter;
+
+  return matchesSearch && matchesStatus;
+});
 
 
-  const indexOfLastEvent = currentPage * eventsPerPage;
-  const indexOfFirstEvent = indexOfLastEvent - eventsPerPage;
-  const currentEvents = filteredEvents.slice(indexOfFirstEvent, indexOfLastEvent);
+// Sortiranje po datumu
+const sortedEvents = [...filteredEvents].sort((a, b) => {
+  const dateA = new Date(`${a.datum}T${a.vrijeme}`);
+  const dateB = new Date(`${b.datum}T${b.vrijeme}`);
+  return sortOrder === "rastuce" ? dateA - dateB : dateB - dateA;
+});
+
+const indexOfLastEvent = currentPage * eventsPerPage;
+const indexOfFirstEvent = indexOfLastEvent - eventsPerPage;
+const currentEvents = sortedEvents.slice(indexOfFirstEvent, indexOfLastEvent);
+
+
+
+  //const indexOfLastEvent = currentPage * eventsPerPage;
+  //const indexOfFirstEvent = indexOfLastEvent - eventsPerPage;
+  //const currentEvents = filteredEvents.slice(indexOfFirstEvent, indexOfLastEvent);
+
+
+  // Dinamičko određivanje boje kartice po statusu
+const getCardStyle = (event) => {
+  const isExpired = expired(event);
+
+  switch (event.odobren) {
+    case "aktivan":
+      return isExpired
+        ? "bg-red-100 border-2 border-red-400"   // istekao
+        : "bg-green-100 border-2 border-green-400"; // aktivan
+    case "zahtjev":
+      return isExpired
+        ? "bg-red-100 border-2 border-red-400"
+        : "bg-yellow-100 border-2 border-yellow-400";
+    case "azuriran":
+      return isExpired
+        ? "bg-red-100 border-2 border-red-400"
+        : "bg-blue-100 border-2 border-blue-400";
+    case "sakriven":
+      return isExpired
+        ? "bg-red-100 border-2 border-red-400"
+        : "bg-gray-100 border-2 border-gray-400";
+    default:
+      return "bg-white border border-gray-300";
+  }
+};
 
 
 
@@ -81,6 +137,40 @@ export const EventList = () => {
     <div className="bg-gray-100 min-h-screen flex items-center justify-center">
       <div className="container mx-auto p-4">
         <h1 className="text-3xl font-bold text-center mb-6">Lista događaja</h1>
+
+
+        {/* Filter po statusu */}
+<div className="flex justify-center mb-4">
+  <select
+    value={statusFilter}
+    onChange={(e) => {
+      setStatusFilter(e.target.value);
+      setCurrentPage(1); 
+    }}
+    className="w-full md:w-1/2 px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+  >
+    <option value="svi">Svi statusi</option>
+    <option value="aktivan">Aktivan</option>
+    <option value="zahtjev">Zahtjev</option>
+    <option value="azuriran">Ažuriran</option>
+    <option value="sakriven">Sakriven</option>
+    <option value="istekao">Istekao</option>
+  </select>
+</div>
+
+{/* Sortiranje po datumu */}
+<div className="flex justify-center mb-4">
+  <select
+    value={sortOrder}
+    onChange={(e) => setSortOrder(e.target.value)}
+    className="w-full md:w-1/2 px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+  >
+    <option value="rastuce">Sortiraj po datumu (rastuće)</option>
+    <option value="opadajuce">Sortiraj po datumu (opadajuće)</option>
+  </select>
+</div>
+
+
         {/*polje za pretragu */}
         <div className="flex justify-center mb-6">
           <input
@@ -97,10 +187,15 @@ export const EventList = () => {
 
         <div className="grid gap-4 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
           {currentEvents.map((event) => (
+            //izmjena 1
             <div
               key={event.id}
-              className={`bg-white shadow-lg rounded-2xl overflow-hidden ${event.odobren==="aktivan" ? 'border border-green-500' : ''}`}
-            >
+              className={`
+              shadow-lg rounded-2xl overflow-hidden transition-transform duration-300 hover:scale-[1.02]
+               ${getCardStyle(event)}
+             `}
+            >     
+
               <div className="flex flex-col sm:flex-row">
                 <img 
                   src={`http://localhost:9000/dogadjaji/dogadjaj/${event.id}/slika`} 
@@ -108,18 +203,21 @@ export const EventList = () => {
                   className="w-full sm:w-32 h-32 object-cover">
                 </img>
                 <div className={`p-4 flex-1 relative ${event.odobren==="aktivan" ? 'bg-green-100' : ''}`}>
-                  {(event.odobren==="aktivan") && (
-                    <div className="absolute top-1 right-1 text-green-500 font-bold text-sm opacity-80">
-                    {`Odobren ${expired(event) ? " istekao" : ""}`}
+                  
+                  {event.odobren === "aktivan" && (
+                  <div className="absolute top-1 right-1 font-bold text-sm opacity-80"
+                    style={{ color: expired(event) ? "#e74c3c" : "#2ecc71" }}>
+                    {expired(event) ? "Istekao" : "Odobren"}
                   </div>
                   )}
+
                   {(event.odobren==="sakriven") && (
-                    <div className="absolute top-1 right-1 text-blue-500 font-bold text-sm opacity-80">
+                    <div className="absolute top-1 right-1 text-black-500 font-bold text-sm opacity-80">
                     {`Sakriven ${expired(event) ? " istekao" : ""}`}
                   </div>
                   )}
                   {(event.odobren==="azuriran") && (
-                    <div className="absolute top-1 right-1 text-red-500 font-bold text-sm opacity-80">
+                    <div className="absolute top-1 right-1 text-blue-500 font-bold text-sm opacity-80">
                     {`Azuriran ${expired(event) ? " istekao" : ""}`}
                   </div>
                   )}
