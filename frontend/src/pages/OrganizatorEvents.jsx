@@ -13,7 +13,11 @@ export const OrganizatorEvents = () => {
     const [selectedEvent, setSelectedEvent] = useState(null);
     const [currentPage, setCurrentPage] = useState(1);
     const [searchQuery, setSearchQuery] = useState(""); //za pretragu
-    const eventsPerPage = 15;
+    const [statusFilter, setStatusFilter] = useState("svi"); //filtriranje po statusu
+    const [sortOrder, setSortOrder] = useState("rastuce"); // 'rastuce' ili 'opadajuce' po datumu
+
+
+    const eventsPerPage = 20;
 
     useEffect(() => {
         window.scrollTo({ top: 0, behavior: "smooth" });
@@ -99,15 +103,43 @@ export const OrganizatorEvents = () => {
         }
     }, [organizatorMail, token]);
 
-    // Filtriranje događaja prema nazivu
-    const filteredEvents = dogadjaji.filter((dogadjaj) =>
-        dogadjaj.naziv.toLowerCase().includes(searchQuery.toLowerCase())
-    );
+    // Filtriranje događaja prema nazivu i po statusu
+  const filteredEvents = dogadjaji.filter((dogadjaj) => {
+  const matchesSearch = dogadjaj.naziv.toLowerCase().includes(searchQuery.toLowerCase());
+
+  const matchesStatus =
+  statusFilter === "svi"
+    ? true
+    : statusFilter === "istekao"
+    ? expired(dogadjaj)
+    : statusFilter === "aktivan"
+    ? dogadjaj.odobren === "aktivan" && !expired(dogadjaj)
+    : statusFilter === "odbijen"
+    ? dogadjaj.odobren === "odbijen" && !expired(dogadjaj)
+    : dogadjaj.odobren === statusFilter;
+
+
+  return matchesSearch && matchesStatus;
+});
+
+
+// Sortiranje po datumu na osnovu izbora
+const sortedEvents = [...filteredEvents].sort((a, b) => {
+  const dateA = new Date(`${a.datum}T${a.vrijeme}`);
+  const dateB = new Date(`${b.datum}T${b.vrijeme}`);
+  return sortOrder === "rastuce" ? dateA - dateB : dateB - dateA;
+});
+
+// Paginacija koristi sortirane događaje
+const indexOfLastEvent = currentPage * eventsPerPage;
+const indexOfFirstEvent = indexOfLastEvent - eventsPerPage;
+const currentEvents = sortedEvents.slice(indexOfFirstEvent, indexOfLastEvent);
+
 
     // Paginacija 
-    const indexOfLastEvent = currentPage * eventsPerPage;
-    const indexOfFirstEvent = indexOfLastEvent - eventsPerPage;
-    const currentEvents = filteredEvents.slice(indexOfFirstEvent, indexOfLastEvent);
+    //const indexOfLastEvent = currentPage * eventsPerPage;
+    //const indexOfFirstEvent = indexOfLastEvent - eventsPerPage;
+    //const currentEvents = filteredEvents.slice(indexOfFirstEvent, indexOfLastEvent);
 
     useEffect(() => {
         return () => {
@@ -122,6 +154,41 @@ export const OrganizatorEvents = () => {
     return (
         <div style={styles.container}>
             <h1 style={styles.header}>Moji događaji:</h1>
+
+            <div style={styles.filterContainer}>
+
+{/*Sortiranje po datumu */}
+  <div style={styles.sortContainer}>
+  <select
+    value={sortOrder}
+    onChange={(e) => setSortOrder(e.target.value)}
+    style={styles.filterSelect}
+  >
+    <option value="rastuce">Sortiraj po datumu (rastuće)</option>
+    <option value="opadajuce">Sortiraj po datumu (opadajuće)</option>
+  </select>
+</div>
+
+
+             <select
+  value={statusFilter}
+  onChange={(e) => {
+    setStatusFilter(e.target.value);
+    setCurrentPage(1); // resetuj na prvu stranicu pri promjeni filtera
+  }}
+  style={styles.filterSelect}
+>
+
+            <option value="svi">Svi statusi</option>
+            <option value="aktivan">Aktivan</option>
+            <option value="zahtjev">Zahtjev</option>
+            <option value="odbijen">Odbijen</option>
+            <option value="azuriran">Ažuriran</option>
+            <option value="sakriven">Sakriven</option>
+            <option value="istekao">Istekao</option>
+              </select>
+        </div>
+
 
             {/* Polje za pretragu */}
             <div style={styles.searchContainer}>
@@ -153,7 +220,41 @@ export const OrganizatorEvents = () => {
                     </p>
                 ) : (
                     currentEvents.map(dogadjaj => (
-                        <div key={dogadjaj.id} style={styles.card}>
+
+
+
+                       <div
+  key={dogadjaj.id}
+  style={{
+    ...styles.card,
+    backgroundColor: expired(dogadjaj)
+      ? "#fdecea" // svijetlo crvena - istekao
+      : dogadjaj.odobren === "aktivan"
+      ? "#e8f5e9" // svijetlo zelena - aktivan
+      : dogadjaj.odobren === "zahtjev"
+      ? "#fff3e0" // svijetlo narandžasta - zahtjev
+      : dogadjaj.odobren === "odbijen"
+      ? "#ef9a9a" // svijetlo ružičasta - odbijen
+      : dogadjaj.odobren === "azuriran"
+      ? "#e3f2fd" // svijetlo plava - ažuriran
+      : "#f5f5f5", // siva - ostali
+
+     border: expired(dogadjaj)
+      ? "2px solid #e74c3c"
+      : dogadjaj.odobren === "aktivan"
+      ? "2px solid #2ecc71"
+      : dogadjaj.odobren === "zahtjev"
+      ? "2px solid #f39c12"
+      : dogadjaj.odobren === "odbijen"
+      ? "2px solid #c0392b"
+      : dogadjaj.odobren === "azuriran"
+      ? "2px solid #2980b9"
+      : "2px solid #b0b0b0"
+
+  }}
+>
+
+
                             <div style={styles.imageContainer}>
                                 {dogadjaj.slikaUrl ? (
                                     <img
@@ -172,7 +273,13 @@ export const OrganizatorEvents = () => {
                                 <div style={styles.eventDetails}>
                                     <p style={styles.detailItem}>
                                         <span style={styles.detailLabel}>Datum:</span>
-                                        {new Date(dogadjaj.datum).toLocaleDateString()}
+                                        {new Date(dogadjaj.datum).toLocaleDateString(
+                                            "sr-Latn-BA",{
+                                                 day: "2-digit",
+                                                 month: "2-digit",
+                                                 year: "numeric"
+                                            }
+                                        )}
                                     </p>
                                     <p style={styles.detailItem}>
                                         <span style={styles.detailLabel}>Vrijeme:</span>
@@ -182,12 +289,26 @@ export const OrganizatorEvents = () => {
                                         <span style={styles.detailLabel}>Lokacija:</span>
                                         {dogadjaj.lokacija}
                                     </p>
-                                    <p style={{
-                                        ...styles.status,
-                                        color: dogadjaj.odobren === 'aktivan' ? '#4CAF50' : '#FF5722'
-                                    }}>
-                                        {expired(dogadjaj) ? "istekao" : dogadjaj.odobren}
-                                    </p>
+    <p
+  style={{
+    ...styles.status,
+    color: expired(dogadjaj)
+      ? "#e74c3c" // crveno - istekao
+      : dogadjaj.odobren === "aktivan"
+      ? "#2ecc71" // zeleno - aktivan
+      : dogadjaj.odobren === "zahtjev"
+      ? "#f39c12" // narandžasto - zahtjev
+      : dogadjaj.odobren === "odbijen"
+      ? "#c0392b" // tamnocrveno - odbijen
+      : dogadjaj.odobren === "azuriran"
+      ? "#2980b9" // plavo - ažuriran
+      : "#7f8c8d" // sivo - ostali (npr. sakriven)
+  }}
+>
+  {expired(dogadjaj) ? "istekao" : dogadjaj.odobren}
+</p>
+
+
                                 </div>
                                 <button
                                     style={styles.button}
@@ -202,7 +323,7 @@ export const OrganizatorEvents = () => {
             </div>
 
             {/* Dugmad za strane */}
-            {filteredEvents.length > eventsPerPage && (
+            {filteredEvents.length > 0 && (
                 <div style={styles.paginationContainer}>
                     <button
                         onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
@@ -388,7 +509,28 @@ const styles = {
         textAlign: 'center',
         padding: '20px',
         fontWeight: 'bold'
-    }
+    },
+
+    filterContainer: {
+    display: "flex",
+    justifyContent: "center",
+    marginBottom: "20px",
+    },
+
+filterSelect: {
+  padding: "10px 15px",
+  borderRadius: "8px",
+  border: "1px solid #ccc",
+  fontSize: "1em",
+  outline: "none",
+  backgroundColor: "white",
+  cursor: "pointer",
+  transition: "border-color 0.3s",
+},
+
+
+
+
 };
 
 const injectGlobalStyles = () => {

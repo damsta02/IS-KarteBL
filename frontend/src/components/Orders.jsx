@@ -1,5 +1,5 @@
 import React from "react";
-import { useState, useEffect } from "react";
+import { useState, useEffect,useRef  } from "react";
 import { jwtDecode } from "jwt-decode";
 import axios from "axios";
 
@@ -13,6 +13,7 @@ export const Orders = () => {
     const [error, setError] = useState(null);
     const [token, setToken] = useState(null);
     const [currentPage, setCurrentPage] = useState(1);
+    const containerRef = useRef(null);
     const cardsPerPage = 9;
 
     
@@ -118,8 +119,11 @@ useEffect(() => {
 
 //skroluj na vrh pri promjeni stranice
 useEffect(() => {
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  if (containerRef.current) {
+    containerRef.current.scrollTo({ top: 0, behavior: "smooth" });
+  }
 }, [currentPage]);
+
 
 const indexOfLastCard = currentPage * cardsPerPage;
 const indexOfFirstCard = indexOfLastCard - cardsPerPage;
@@ -129,7 +133,7 @@ const currentCards = karte.slice(indexOfFirstCard, indexOfLastCard);
 
 
 return (
-  <div style={styles.container}>
+  <div  ref={containerRef} style={styles.container}>
       <h1 style={styles.header}>Moje karte</h1>
       
       {loading && (
@@ -193,7 +197,7 @@ return (
       </div>
 
       {/* Navigacija između stranica */}
-{karte.length > cardsPerPage && (
+{karte.length > 0 && (
   <div style={styles.paginationContainer}>
     <button
       onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}

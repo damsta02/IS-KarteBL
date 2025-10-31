@@ -80,7 +80,7 @@ const currentEvents = activeEvents.slice(indexOfFirstEvent, indexOfLastEvent);
       {errorMessage && <p style={{ color: "red" }}>{errorMessage}</p>}
         
 {/*  Dugmad za stranice */}
-        <div className="w-full flex justify-center mt-6 space-x-4">
+        <div className="w-full flex justify-center mt-6 mb-5 space-x-4">
   <button
     onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
     disabled={currentPage === 1}
