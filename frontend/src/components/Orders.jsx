@@ -1,5 +1,5 @@
 import React from "react";
-import { useState, useEffect } from "react";
+import { useState, useEffect,useRef  } from "react";
 import { jwtDecode } from "jwt-decode";
 import axios from "axios";
 
@@ -12,6 +12,10 @@ export const Orders = () => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [token, setToken] = useState(null);
+    const [currentPage, setCurrentPage] = useState(1);
+    const containerRef = useRef(null);
+    const cardsPerPage = 9;
+
     
 
     useEffect(() => {
@@ -52,7 +56,7 @@ export const Orders = () => {
                     .filter(transaction => transaction?.karta) 
                     .map(transaction => transaction.karta);
 
-                  setKarte(karte);
+                 // setKarte(karte);
 
                 const kartaSaSlikom = await Promise.all(
                     karte.map(async (karta) => {
@@ -96,6 +100,14 @@ export const Orders = () => {
 }, [korisnikMail, token]);
 
 useEffect(() => {
+  const lastPage = Math.max(1, Math.ceil(karte.length / cardsPerPage));
+  if (currentPage > lastPage) {
+    setCurrentPage(lastPage);
+  }
+}, [karte.length, currentPage, cardsPerPage]);
+
+
+useEffect(() => {
   return () => {
       karte.forEach(karta => {
           if (karta.slikaUrl) {
@@ -105,9 +117,23 @@ useEffect(() => {
   };
 }, [karte]);
 
+//skroluj na vrh pri promjeni stranice
+useEffect(() => {
+  if (containerRef.current) {
+    containerRef.current.scrollTo({ top: 0, behavior: "smooth" });
+  }
+}, [currentPage]);
+
+
+const indexOfLastCard = currentPage * cardsPerPage;
+const indexOfFirstCard = indexOfLastCard - cardsPerPage;
+const currentCards = karte.slice(indexOfFirstCard, indexOfLastCard);
+
+
+
 
 return (
-  <div style={styles.container}>
+  <div  ref={containerRef} style={styles.container}>
       <h1 style={styles.header}>Moje karte</h1>
       
       {loading && (
@@ -120,7 +146,7 @@ return (
       {error && <p style={styles.error}>{error}</p>}
 
       <div style={styles.cardsContainer}>
-          {karte.map((karta, index) => (
+          {currentCards.map((karta, index) => (
               <div 
                   key={`${karta.id}-${index}-${karta.dogadjaj?.id}`} 
                   style={styles.card}
@@ -131,7 +157,7 @@ return (
                               src={karta.slikaUrl} 
                               alt={karta.dogadjaj?.naziv || 'Karta'}
                               style={styles.image}
-                              onLoad={() => URL.revokeObjectURL(karta.slikaUrl)}
+                              //onLoad={() => URL.revokeObjectURL(karta.slikaUrl)}
                           />
                       ) : (
                           <div style={styles.imagePlaceholder}>
@@ -169,6 +195,48 @@ return (
               </div>
           ))}
       </div>
+
+      {/* Navigacija između stranica */}
+{karte.length > 0 && (
+  <div style={styles.paginationContainer}>
+    <button
+      onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
+      disabled={currentPage === 1}
+      style={{
+        ...styles.paginationButton,
+        opacity: currentPage === 1 ? 0.5 : 1,
+        cursor: currentPage === 1 ? "not-allowed" : "pointer"
+      }}
+    >
+      ← Prethodna
+    </button>
+
+    <span style={styles.pageIndicator}>
+      Stranica {currentPage} / {Math.ceil(karte.length / cardsPerPage)}
+    </span>
+
+    <button
+      onClick={() =>
+        setCurrentPage((prev) =>
+          Math.min(prev + 1, Math.ceil(karte.length / cardsPerPage))
+        )
+      }
+      disabled={currentPage === Math.ceil(karte.length / cardsPerPage)}
+      style={{
+        ...styles.paginationButton,
+        opacity:
+          currentPage === Math.ceil(karte.length / cardsPerPage) ? 0.5 : 1,
+        cursor:
+          currentPage === Math.ceil(karte.length / cardsPerPage)
+            ? "not-allowed"
+            : "pointer"
+      }}
+    >
+      Sledeća →
+    </button>
+  </div>
+)}
+
       
       {!loading && !error && karte.length === 0 && (
           <p style={styles.noCards}>Nemate ni jednu kupljenu kartu</p>
@@ -179,6 +247,30 @@ return (
 };
 
 const styles = {
+
+paginationContainer: {
+  width: "100%",
+  display: "flex",
+  justifyContent: "center",
+  alignItems: "center",
+  marginTop: "30px",
+  gap: "15px",
+},
+paginationButton: {
+  backgroundColor: "#3498db",
+  color: "#fff",
+  border: "none",
+  padding: "10px 18px",
+  borderRadius: "6px",
+  fontSize: "1em",
+  transition: "background-color 0.3s ease",
+},
+pageIndicator: {
+  fontWeight: "bold",
+  color: "#2c3e50",
+},
+
+
   container: {
     maxWidth: '1200px',
     margin: '0 auto',

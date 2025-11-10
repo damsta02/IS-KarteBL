@@ -27,7 +27,7 @@ const ChooseTickets = ({ tickets }) => {
 
   const handleNumBoughtTicketsChange = (index, cijenaInput, e, numTicketInput) => {
     let value = Number(e.target.value);
-    if (value > numTicketInput) value = numTicketInput;
+    if (value > Math.min(numTicketInput,10)) value = Math.min(numTicketInput,10);
     if (value < 0) value = 0;
     setTotals(prev => ({ ...prev, [index]: value * cijenaInput }));
     setQuantities(prev => ({ ...prev, [index]: value }));
@@ -82,6 +82,8 @@ const ChooseTickets = ({ tickets }) => {
             });
             if (!resp.ok) {
               alert(`Kupovina nije uspjela.`);
+              window.location.reload();
+              return;
             }
           }
         }
@@ -131,7 +133,7 @@ const ChooseTickets = ({ tickets }) => {
                           labelText="Količina"
                           defaultValue={0}
                           minValue={0}
-                          maxValue={available}
+                          maxValue={Math.min(available,10)}
                           size="8rem"
                           onChange={e => handleNumBoughtTicketsChange(index, cijena, e, available)}
                         />
@@ -142,7 +144,7 @@ const ChooseTickets = ({ tickets }) => {
               })}
             </div>
             <div className="font-bold text-xl text-white">
-              <span>Ukupna cijena: {grandTotal} KM</span>
+              <span>Ukupna cijena: {grandTotal.toFixed(2)} KM</span>
             </div>
             <button
               className="mt-10 bg-[#ec4899] text-white rounded shadow hover:opacity-70 transition-opacity duration-[400ms] w-full h-10"
@@ -172,12 +174,13 @@ const ChooseTickets = ({ tickets }) => {
             </div>
             <div className="mb-4 items-center justify-center flex flex-col">
               {Object.entries(quantities).map(([idx, qty]) => qty > 0 && (
-                <span key={idx} className="text-white">
-                  {tickets[idx].vrstaKarte} x {qty}
+                <span key={idx} className="text-white justify-between flex flex-row w-full px-5">
+                  <div>{tickets[idx].vrstaKarte} </div>     
+                  <div>{tickets[idx].cijena} x {qty}</div>
                 </span>
               ))}
-              <div className="font-bold text-xl text-white">
-              <span>Ukupna cijena: {grandTotal} KM</span>
+              <div className="font-bold text-xl text-white pt-10">
+              <span>Ukupna cijena: {grandTotal.toFixed(2)} KM</span>
             </div>
             </div>
             <button
