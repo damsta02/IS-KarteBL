@@ -27,7 +27,8 @@ public class TransakcijaController extends CrudController<Integer, TransakcijaRe
 
     @PostMapping("/generate")
     public ResponseEntity<TransakcijaDto> generate (@RequestBody TransakcijaRequest transakcijaRequest) throws Exception{
-        return ResponseEntity.ok(transakcijaService.generate(transakcijaRequest));
+        TransakcijaDto rezultat = transakcijaService.generate(transakcijaRequest).get(); // čeka dok se future završi
+        return ResponseEntity.ok(rezultat);
 
     }
 }

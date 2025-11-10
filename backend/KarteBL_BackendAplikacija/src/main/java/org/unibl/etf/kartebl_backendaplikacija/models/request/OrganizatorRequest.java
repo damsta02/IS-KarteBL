@@ -2,6 +2,8 @@ package org.unibl.etf.kartebl_backendaplikacija.models.request;
 
 import lombok.Data;
 
+import java.math.BigDecimal;
+
 
 @Data
 public class OrganizatorRequest {
@@ -15,4 +17,5 @@ public class OrganizatorRequest {
     private Integer administratorId;
 
     private String jmbg;
+    private BigDecimal postotak;
 }

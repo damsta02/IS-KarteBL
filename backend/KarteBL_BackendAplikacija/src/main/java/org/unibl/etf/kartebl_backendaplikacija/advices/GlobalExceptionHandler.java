@@ -9,6 +9,8 @@ import org.springframework.web.method.HandlerMethod;
 import org.unibl.etf.kartebl_backendaplikacija.exceptions.BadRequestException;
 import org.unibl.etf.kartebl_backendaplikacija.exceptions.HttpException;
 
+import java.util.concurrent.RejectedExecutionException;
+
 @ControllerAdvice
 public class GlobalExceptionHandler
 {
@@ -33,5 +35,9 @@ public class GlobalExceptionHandler
     public ResponseEntity<String> handleBadRequestException(BadRequestException ex) {
         // Vraća se odgovarajuća poruka i HTTP status 400
         return new ResponseEntity<>(ex.getMessage(), HttpStatus.BAD_REQUEST);
+    }
+    @ExceptionHandler(RejectedExecutionException.class)
+    public ResponseEntity<String> handleRejectedExecution(RejectedExecutionException ex) {
+        return new ResponseEntity<>(ex.getMessage(), HttpStatus.SERVICE_UNAVAILABLE);
     }
 }
