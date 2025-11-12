@@ -3,10 +3,12 @@ package org.unibl.etf.kartebl_backendaplikacija.services.impl;
 import jakarta.transaction.Transactional;
 import org.modelmapper.ModelMapper;
 import org.springframework.http.HttpStatus;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.unibl.etf.kartebl_backendaplikacija.base.CrudJpaService;
 import org.unibl.etf.kartebl_backendaplikacija.component.QRCodeGenerator;
 import org.unibl.etf.kartebl_backendaplikacija.exceptions.BadRequestException;
+import org.unibl.etf.kartebl_backendaplikacija.exceptions.ServiceUnavailableException;
 import org.unibl.etf.kartebl_backendaplikacija.models.dto.TransakcijaDto;
 import org.unibl.etf.kartebl_backendaplikacija.models.entities.KartaEntity;
 import org.unibl.etf.kartebl_backendaplikacija.models.entities.KorisnikEntity;
@@ -19,6 +21,7 @@ import org.unibl.etf.kartebl_backendaplikacija.services.TransakcijaService;
 
 import java.security.SecureRandom;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 
 @Service
 @Transactional
@@ -50,33 +53,39 @@ public class TransakcijaServiceImpl extends CrudJpaService<TransakcijaEntity, In
     }
 
     @Override
-    public TransakcijaDto generate(TransakcijaRequest transakcijaRequest) throws Exception {
-        int brojProdatihKarata= kartaRepository.getBrojProdatihKarata(transakcijaRequest.getKartaId());
-        int maxBrojKarata=kartaRepository.getMaxBrojKarata(transakcijaRequest.getKartaId());
-        if (brojProdatihKarata<maxBrojKarata) {
-            kartaRepository.updateBrojProdatihKarata(transakcijaRequest.getKartaId(), ++brojProdatihKarata);
-            TransakcijaEntity transakcijaEntity = modelMapper.map(transakcijaRequest, TransakcijaEntity.class);
-            transakcijaEntity.setStatus("ACTIVE");
-            transakcijaEntity.setQr(generateTicketCode());
-            KorisnikEntity korisnik = korisnikRepository.findById(transakcijaRequest.getKorisnikId())
-                    .orElseThrow(() ->  new BadRequestException(HttpStatus.NOT_FOUND,"Korisnik nije pronadjen!"));
+    @Async("taskExecutor")
+    public CompletableFuture<TransakcijaDto> generate(TransakcijaRequest transakcijaRequest)  {
+        try {
+            int brojProdatihKarata = kartaRepository.getBrojProdatihKarata(transakcijaRequest.getKartaId());
+            int maxBrojKarata = kartaRepository.getMaxBrojKarata(transakcijaRequest.getKartaId());
+            if (brojProdatihKarata < maxBrojKarata) {
+                kartaRepository.updateBrojProdatihKarata(transakcijaRequest.getKartaId(), ++brojProdatihKarata);
+                TransakcijaEntity transakcijaEntity = modelMapper.map(transakcijaRequest, TransakcijaEntity.class);
+                transakcijaEntity.setStatus("ACTIVE");
+                transakcijaEntity.setQr(generateTicketCode());
+                KorisnikEntity korisnik = korisnikRepository.findById(transakcijaRequest.getKorisnikId())
+                        .orElseThrow(() -> new BadRequestException(HttpStatus.NOT_FOUND, "Korisnik nije pronadjen!"));
 
-            KartaEntity karta = kartaRepository.findById(transakcijaRequest.getKartaId())
-                    .orElseThrow(() -> new BadRequestException(HttpStatus.NOT_FOUND,"Karta nije pronadjena!"));
-
-
-            transakcijaEntity.setKorisnik(korisnik);
-            transakcijaEntity.setKarta(karta);
-            byte[] pngData = qrCodeGenerator.getQRCode(transakcijaEntity.getQr(), 200, 200);
-
-            String content = "Primili ste ovaj mejl zato sto ste narucili kartu preko stranice KarteBl";
-            emailService.sendEmail(transakcijaEntity.getKorisnik().getEmail(), "KarteBL 2023 - TICKET CONFIRMATION", content, pngData,
-                    transakcijaEntity.getKorisnik().getIme() + "_" + transakcijaEntity.getKorisnik().getPrezime() + ".pdf",
-                    transakcijaEntity.getKorisnik().getIme(), transakcijaEntity.getKorisnik().getPrezime(), transakcijaEntity.getQr(), transakcijaEntity.getKarta().getVrstaKarte());
+                KartaEntity karta = kartaRepository.findById(transakcijaRequest.getKartaId())
+                        .orElseThrow(() -> new BadRequestException(HttpStatus.NOT_FOUND, "Karta nije pronadjena!"));
 
 
-            return modelMapper.map(transakcijaRepository.saveAndFlush(transakcijaEntity), TransakcijaDto.class);
-        }else throw new BadRequestException(HttpStatus.BAD_REQUEST,"Nema vise slobodnih karata za odabrani dogadjaj!");
+                transakcijaEntity.setKorisnik(korisnik);
+                transakcijaEntity.setKarta(karta);
+                byte[] pngData = qrCodeGenerator.getQRCode(transakcijaEntity.getQr(), 200, 200);
+
+                String content = "Primili ste ovaj mejl zato sto ste narucili kartu preko stranice KarteBl";
+                emailService.sendEmail(transakcijaEntity.getKorisnik().getEmail(), "KarteBL 2023 - TICKET CONFIRMATION", content, pngData,
+                        transakcijaEntity.getKorisnik().getIme() + "_" + transakcijaEntity.getKorisnik().getPrezime() + ".pdf",
+                        transakcijaEntity.getKorisnik().getIme(), transakcijaEntity.getKorisnik().getPrezime(), transakcijaEntity.getQr(), transakcijaEntity.getKarta().getVrstaKarte());
+
+
+                return CompletableFuture.completedFuture(modelMapper.map(transakcijaRepository.saveAndFlush(transakcijaEntity), TransakcijaDto.class));
+            } else
+                throw new BadRequestException(HttpStatus.BAD_REQUEST, "Nema vise slobodnih karata za odabrani dogadjaj!");
+        } catch (Exception e) {
+            throw new ServiceUnavailableException(HttpStatus.SERVICE_UNAVAILABLE, "Server preopterecen, pokusajte kasnije");
+        }
 
     }
 

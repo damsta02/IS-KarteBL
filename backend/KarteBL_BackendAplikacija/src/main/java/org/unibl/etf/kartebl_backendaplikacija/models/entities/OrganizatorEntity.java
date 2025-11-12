@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import lombok.*;
 import org.unibl.etf.kartebl_backendaplikacija.base.BaseEntity;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Data
@@ -28,6 +29,9 @@ public class OrganizatorEntity implements BaseEntity<Integer>
     @Basic
     @Column(name = "email", nullable = false, length = 255)
     private String email;
+    @Basic
+    @Column(name = "postotak", nullable = false)
+    private BigDecimal postotak;
 
     @OneToMany(mappedBy = "organizator")
     @JsonIgnore
