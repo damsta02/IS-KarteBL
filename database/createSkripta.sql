@@ -73,7 +73,7 @@ CREATE TABLE `dogadjaj` (
   KEY `fk_dogadjaj_organizator1_idx` (`organizator_id`),
   CONSTRAINT `fk_dogadjaj_administrator1` FOREIGN KEY (`administrator_id`) REFERENCES `administrator` (`id`),
   CONSTRAINT `fk_dogadjaj_organizator1` FOREIGN KEY (`organizator_id`) REFERENCES `organizator` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=15 DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB AUTO_INCREMENT=17 DEFAULT CHARSET=utf8mb3;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -82,7 +82,7 @@ CREATE TABLE `dogadjaj` (
 
 LOCK TABLES `dogadjaj` WRITE;
 /*!40000 ALTER TABLE `dogadjaj` DISABLE KEYS */;
-INSERT INTO `dogadjaj` VALUES (8,'Koncert godine testiranje .jpg ekstenzije','2025-04-01','20:00:00','Arena Beograd','Najveći koncert ove godine sa specijalnim gostima.',2,6,'aktivan','image/jpeg','KarteBL_BackendAplikacija\\src\\main\\resources\\Slike\\8.jpg'),(11,'Koncert godine testiranje .jpg ekstenzije','2025-04-01','20:00:00','Arena Beograd','Najveći koncert ove godine sa specijalnim gostima.',2,6,'0','image/jpeg','KarteBL_BackendAplikacija\\src\\main\\resources\\Slike\\11.jpg'),(13,'Koncert godine','2025-04-01','20:00:00','Arena Beograd','Najveći koncert ove godine sa specijalnim gostima.',2,6,'0','image/png','KarteBL_BackendAplikacija\\src\\main\\resources\\Slike\\13.png'),(14,'Koncert godine testiranje .jpg ekstenzije','2025-04-01','20:00:00','Arena Beograd','Najveći koncert ove godine sa specijalnim gostima.',2,6,'0','image/jpeg','KarteBL_BackendAplikacija\\src\\main\\resources\\Slike\\14.jpg');
+INSERT INTO `dogadjaj` VALUES (8,'Koncert godine testiranje .jpg ekstenzije','2025-04-01','20:00:00','Arena Beograd','Najveći koncert ove godine sa specijalnim gostima.',2,6,'aktivan','image/jpeg','KarteBL_BackendAplikacija\\src\\main\\resources\\Slike\\8.jpg'),(11,'Koncert godine testiranje .jpg ekstenzije','2025-04-01','20:00:00','Arena Beograd','Najveći koncert ove godine sa specijalnim gostima.',2,6,'0','image/jpeg','KarteBL_BackendAplikacija\\src\\main\\resources\\Slike\\11.jpg'),(13,'Koncert godine','2025-04-01','20:00:00','Arena Beograd','Najveći koncert ove godine sa specijalnim gostima.',2,6,'0','image/png','KarteBL_BackendAplikacija\\src\\main\\resources\\Slike\\13.png'),(14,'Koncert godine testiranje .jpg ekstenzije','2025-04-01','20:00:00','Arena Beograd','Najveći koncert ove godine sa specijalnim gostima.',2,6,'0','image/jpeg','KarteBL_BackendAplikacija\\src\\main\\resources\\Slike\\14.jpg'),(15,'Cola','2023-03-02','21:00:00','Kastel','Koncert godine',2,6,'0','image/png','KarteBL_BackendAplikacija\\src\\main\\resources\\Slike\\13.png'),(16,'riblja corba','2027-12-12','21:00:00','Akvana','koncert riblje corbe',2,6,'aktivan','image/jpeg','KarteBL_BackendAplikacija\\src\\main\\resources\\Slike\\11.jpg');
 /*!40000 ALTER TABLE `dogadjaj` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -104,9 +104,9 @@ CREATE TABLE `karta` (
   PRIMARY KEY (`id`),
   KEY `fk_karta_dogadjaj1_idx` (`dogadjaj_id`),
   KEY `fk_karta_organizator1_idx` (`organizator_id`),
-  CONSTRAINT `fk_karta_dogadjaj1` FOREIGN KEY (`dogadjaj_id`) REFERENCES `dogadjaj` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_karta_dogadjaj1` FOREIGN KEY (`dogadjaj_id`) REFERENCES `dogadjaj` (`id`),
   CONSTRAINT `fk_karta_organizator1` FOREIGN KEY (`organizator_id`) REFERENCES `organizator` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=11 DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB AUTO_INCREMENT=13 DEFAULT CHARSET=utf8mb3;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -115,7 +115,7 @@ CREATE TABLE `karta` (
 
 LOCK TABLES `karta` WRITE;
 /*!40000 ALTER TABLE `karta` DISABLE KEYS */;
-INSERT INTO `karta` VALUES (5,20.00,'VIP',8,6,100,0),(6,25.50,'obicna',8,6,100,0),(7,25.50,'obicna',11,6,100,0),(8,25.50,'VIP',11,6,100,0),(9,60.00,'VIP',14,6,350,3),(10,60.00,'obicna',14,6,200,0);
+INSERT INTO `karta` VALUES (5,20.00,'VIP',8,6,30000,1830),(6,25.50,'obicna',8,6,30000,0),(7,25.50,'obicna',11,6,30000,0),(8,25.50,'VIP',11,6,30000,0),(9,60.00,'VIP',14,6,30000,3),(10,60.00,'obicna',14,6,30000,0),(11,30.00,'obicna',15,6,30000,3500),(12,30.00,'VIP',16,6,30000,1275);
 /*!40000 ALTER TABLE `karta` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -135,7 +135,7 @@ CREATE TABLE `korisnik` (
   `prezime` varchar(50) DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `fk_Korisnik_Osoba1` (`korisnicko_ime`)
-) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb3;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -162,6 +162,7 @@ CREATE TABLE `organizator` (
   `sifra` varchar(200) NOT NULL,
   `email` varchar(255) NOT NULL,
   `administrator_id` int NOT NULL,
+  `postotak` decimal(5,2) DEFAULT '7.50',
   PRIMARY KEY (`id`),
   UNIQUE KEY `JMBG_UNIQUE` (`jmbg`),
   UNIQUE KEY `email` (`email`),
@@ -177,7 +178,7 @@ CREATE TABLE `organizator` (
 
 LOCK TABLES `organizator` WRITE;
 /*!40000 ALTER TABLE `organizator` DISABLE KEYS */;
-INSERT INTO `organizator` VALUES (6,'organizator1','1111111111111','$2a$12$I./JSiXeDV4ki0h/gytRNOOgSsslZk0xpLjdMMccap9ZZc6IFeh0y','organizator1@mail.com',2);
+INSERT INTO `organizator` VALUES (6,'organizator1','1111111111111','$2a$12$I./JSiXeDV4ki0h/gytRNOOgSsslZk0xpLjdMMccap9ZZc6IFeh0y','organizator1@mail.com',2,7.50);
 /*!40000 ALTER TABLE `organizator` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -253,7 +254,7 @@ CREATE TABLE `transakcija` (
   KEY `fk_transakcija_karta1_idx` (`karta_id`),
   CONSTRAINT `fk_transakcija_karta1` FOREIGN KEY (`karta_id`) REFERENCES `karta` (`id`),
   CONSTRAINT `fk_transakcija_korisnik1` FOREIGN KEY (`korisnik_id`) REFERENCES `korisnik` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=24 DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB AUTO_INCREMENT=12978 DEFAULT CHARSET=utf8mb3;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -262,7 +263,7 @@ CREATE TABLE `transakcija` (
 
 LOCK TABLES `transakcija` WRITE;
 /*!40000 ALTER TABLE `transakcija` DISABLE KEYS */;
-INSERT INTO `transakcija` VALUES (5,2,5,'hello world',NULL),(7,2,5,'P6QM88OU32F6BBHJ752QWF1OYWDBCK7V2VOYH3WQNENX2O02Q9NJPS3792SWXPE6','ACTIVE'),(8,2,5,'3I0EVN1ROQBTMJ51TG5WY1OQV44V16WGCMKXYRDW7FJSJSPHFM1KL96RUS5EPGBE','ACTIVE'),(9,2,5,'JXVXRB6M5G1KS0H0UOJVU4JZ4LK8HOUM5GGX7YHQMGJN2YUA2NLJU353EIY2LROX','ACTIVE'),(10,2,5,'1XX0A3SB85JHI9K3NL1Y0MEDZIEKL8M303MZEEVEHJ5AC6SK16OIJUIGFFEE3E2X','ACTIVE'),(11,2,5,'X6UOXXA0XTNE34VWIKHRAVQTZU29I8KA29D1CACBB7H0B7GXEFF207EAWXMY2TK6','ACTIVE'),(12,2,5,'LGTIH27K4CIFBBBNJWZI7S6GM0LJJJPNLZR2S0NB3JHNUZUU3IM0TOOD2V7RSOCR','ACTIVE'),(13,2,5,'0JJXKJ45LU2DAN5OLUBP13VN9K3SV5X8J9IS2DPPX8D6UT4KVRZBMAV2RUXLIOFP','ACTIVE'),(14,2,5,'EX58Z46JWKM6TER0NI1BY1LCIFASQ6U0Y43EAM7ZF0NPC1I5XGBHWDZPXVYDX894','ACTIVE'),(15,2,5,'L5I5BC3Y6JQBGZV9SGU9TWI1W445S6KODFTTJ441F3D25K8LW24CRYA0DYVQIGQC','ACTIVE'),(16,2,5,'3E4W2A3RTFD7XNZO3TT6AP1R8DSYY1LQDN2XFHHUYDZMB594SWK5USRDR62LEDW9','ACTIVE'),(17,2,5,'SP9LZMYVU6S0FA1IU0O1C5JY7QZBYYBOKO4QT4E9JC6TKU9M1L3KCDPILDCUY7JU','ACTIVE'),(18,2,5,'JHP1X8VAMOH3G9X5Y5ACAGC89Z043Y4EM89XNZERLJ8K7JBNQR1L4QWFL8SOO9EY','ACTIVE'),(20,2,8,'JL7COOVLK1AGV9RGEQX7GF6P721ER32ZOBYXOLN4PDCC17ER3ERO48157CR97Q4O','ACTIVE'),(21,2,9,'Z7W31NJSR3MUJ7GJABRPN3SHSSZZCZWJDH4OEHBVXA1O7WB2LGBOBE5K4ELOE24M','ACTIVE'),(22,2,9,'5B396OY9D8VN7II815K33LYX0IM975QEUZAI1ELC1OUY7Y3NL2A6TTK2UB0O0XO5','ACTIVE'),(23,2,9,'THCWC5Z3YQQA1R55RAEJHE0N8PY7LMJD51YIJF800QJNHLKW0IJNSZ78ZQO98JFK','ACTIVE');
+INSERT INTO `transakcija` VALUES (7,2,5,'P6QM88OU32F6BBHJ752QWF1OYWDBCK7V2VOYH3WQNENX2O02Q9NJPS3792SWXPE6','ACTIVE'),(8,2,5,'3I0EVN1ROQBTMJ51TG5WY1OQV44V16WGCMKXYRDW7FJSJSPHFM1KL96RUS5EPGBE','ACTIVE'),(9,2,5,'JXVXRB6M5G1KS0H0UOJVU4JZ4LK8HOUM5GGX7YHQMGJN2YUA2NLJU353EIY2LROX','ACTIVE'),(10,2,5,'1XX0A3SB85JHI9K3NL1Y0MEDZIEKL8M303MZEEVEHJ5AC6SK16OIJUIGFFEE3E2X','ACTIVE'),(11,2,5,'X6UOXXA0XTNE34VWIKHRAVQTZU29I8KA29D1CACBB7H0B7GXEFF207EAWXMY2TK6','ACTIVE'),(12,2,5,'LGTIH27K4CIFBBBNJWZI7S6GM0LJJJPNLZR2S0NB3JHNUZUU3IM0TOOD2V7RSOCR','ACTIVE'),(13,2,5,'0JJXKJ45LU2DAN5OLUBP13VN9K3SV5X8J9IS2DPPX8D6UT4KVRZBMAV2RUXLIOFP','ACTIVE'),(14,2,5,'EX58Z46JWKM6TER0NI1BY1LCIFASQ6U0Y43EAM7ZF0NPC1I5XGBHWDZPXVYDX894','ACTIVE'),(15,2,5,'L5I5BC3Y6JQBGZV9SGU9TWI1W445S6KODFTTJ441F3D25K8LW24CRYA0DYVQIGQC','ACTIVE'),(16,2,5,'3E4W2A3RTFD7XNZO3TT6AP1R8DSYY1LQDN2XFHHUYDZMB594SWK5USRDR62LEDW9','ACTIVE'),(17,2,5,'SP9LZMYVU6S0FA1IU0O1C5JY7QZBYYBOKO4QT4E9JC6TKU9M1L3KCDPILDCUY7JU','ACTIVE'),(18,2,5,'JHP1X8VAMOH3G9X5Y5ACAGC89Z043Y4EM89XNZERLJ8K7JBNQR1L4QWFL8SOO9EY','ACTIVE'),(20,2,8,'JL7COOVLK1AGV9RGEQX7GF6P721ER32ZOBYXOLN4PDCC17ER3ERO48157CR97Q4O','ACTIVE'),(21,2,9,'Z7W31NJSR3MUJ7GJABRPN3SHSSZZCZWJDH4OEHBVXA1O7WB2LGBOBE5K4ELOE24M','ACTIVE');
 /*!40000 ALTER TABLE `transakcija` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -317,4 +318,4 @@ SET character_set_client = @saved_cs_client;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2025-04-14 11:20:58
+-- Dump completed on 2025-11-12 17:26:03

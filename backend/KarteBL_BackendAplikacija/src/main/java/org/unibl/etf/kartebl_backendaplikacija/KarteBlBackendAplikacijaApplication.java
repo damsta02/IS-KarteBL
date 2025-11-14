@@ -10,7 +10,7 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.ThreadPoolExecutor;
 
 @SpringBootApplication
-public class KarteBlBackendAplikacijaApplication {
+public class    KarteBlBackendAplikacijaApplication {
 
     public static void main(String[] args) {
         SpringApplication.run(KarteBlBackendAplikacijaApplication.class, args);
