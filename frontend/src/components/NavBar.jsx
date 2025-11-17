@@ -57,6 +57,36 @@ const NavBar = () => {
             <span>Pregledaj događaje</span>
           </Link>
           }
+          {
+            user && user.role === "administrator" && (
+              <>
+                <Link to="/stats" className="flex items-center space-x-2 hover:text-gray-800">
+                  <i className="fas fa-chart-bar"></i>
+                  <span>Statistika</span>
+                </Link>
+
+                <Link to="/zarada" className="flex items-center space-x-2 hover:text-gray-800">
+                  <i className="fas fa-coins"></i>
+                  <span>Zarada</span>
+                </Link>
+              </>
+            )
+          }
+          {
+            user && user.role === "organizator" && (
+              <>
+                <Link to="/stats" className="flex items-center space-x-2 hover:text-gray-800">
+                  <i className="fas fa-chart-bar"></i>
+                  <span>Statistika</span>
+                </Link>
+
+                <Link to="/zarada" className="flex items-center space-x-2 hover:text-gray-800">
+                  <i className="fas fa-coins"></i>
+                  <span>Zarada</span>
+                </Link>
+              </>
+            )
+          }
         </div>
 
         
