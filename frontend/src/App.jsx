@@ -16,6 +16,8 @@ import { UserProvider } from "./utils/UserContext";
 import ProtectedRoute from "./components/ProtectedRoute";
 import { PregledPoruka } from "./pages/PregledPoruka";
 import UpdateEvent from "./pages/UpdateEvent";
+import RevenueStats from "./components/RevenueStats";
+import TicketsStats from "./components/TicketsStats";
 
 const AppContent = () => {
   const location = useLocation();
@@ -90,6 +92,20 @@ const AppContent = () => {
           <EventList />
         </ProtectedRoute>} />
 
+        <Route path="stats" element={
+          <ProtectedRoute requiredRole={["organizator", "administrator"]}>
+            <TicketsStats />
+          </ProtectedRoute>
+          }
+        />
+
+        <Route path="zarada" element={
+          <ProtectedRoute requiredRole={["organizator", "administrator"]}>
+            <RevenueStats />
+          </ProtectedRoute>
+          }
+        />
+        
         {approvedEvents.map((eventId) => (
           <Route
             key={eventId}
