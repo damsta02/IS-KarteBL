@@ -107,7 +107,7 @@ const RevenueStats = ({ user }) => {
           <BarChart data={revenueData.poGodini}>
             <CartesianGrid strokeDasharray="3 3" />
             <XAxis dataKey="godina" />
-            <YAxis dataKey="iznos" />
+            <YAxis />
             <Tooltip formatter={(v) => `${v} KM`} />
             <Legend />
             <Bar dataKey="zarada" fill="#3b82f6" />
@@ -118,7 +118,7 @@ const RevenueStats = ({ user }) => {
       <div className="mb-8">
         <h3 className="font-semibold mb-2">Po mjesecima (sve godine)</h3>
         <ResponsiveContainer width="100%" height={300}>
-          <LineChart data={revenueData.poMjesecima}>
+          <BarChart data={revenueData.poMjesecima}>
             <CartesianGrid strokeDasharray="3 3" />
             <XAxis
               dataKey="mjesec"
@@ -127,11 +127,11 @@ const RevenueStats = ({ user }) => {
                 return `${mjesec}.${g}`;
               }}
             />
-            <YAxis dataKey="iznos" />
+            <YAxis />
             <Tooltip formatter={(v) => `${v} KM`} />
             <Legend />
-            <Line type="monotone" dataKey="zarada" stroke="#10b981" strokeWidth={3} />
-          </LineChart>
+            <Bar dataKey="zarada" fill="#10b981" />
+          </BarChart>
         </ResponsiveContainer>
       </div>
 
@@ -141,7 +141,7 @@ const RevenueStats = ({ user }) => {
           <BarChart data={revenueData.poDogadjaju}>
             <CartesianGrid strokeDasharray="3 3" />
             <XAxis dataKey="nazivDogadjaja" />
-            <YAxis dataKey="iznos" />
+            <YAxis />
             <Tooltip formatter={(v) => `${v} KM`} />
             <Legend />
             <Bar dataKey="zarada" fill="#f59e0b" />
@@ -156,7 +156,7 @@ const RevenueStats = ({ user }) => {
             <BarChart data={revenueData.poOrganizatoru}>
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis dataKey="organizator" />
-              <YAxis dataKey="iznos" />
+              <YAxis />
               <Tooltip formatter={(v) => `${v} KM`} />
               <Legend />
               <Bar dataKey="zarada" fill="#ef4444" />
@@ -172,4 +172,6 @@ const RevenueStats = ({ user }) => {
   );
 };
 
+
 export default RevenueStats;
+
