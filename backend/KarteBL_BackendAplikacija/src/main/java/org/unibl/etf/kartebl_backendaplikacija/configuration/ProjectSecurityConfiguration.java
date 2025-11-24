@@ -66,8 +66,11 @@ public class ProjectSecurityConfiguration {
                 .csrf(customizer -> customizer.disable())
                 .authorizeHttpRequests(customizer -> customizer
                         
-                        .requestMatchers("/api/stats/**").permitAll()
-                        .requestMatchers("/api/zarada/**").permitAll()
+                        /*.requestMatchers("/api/stats/**").permitAll()
+                        .requestMatchers("/api/zarada/**").permitAll()*/
+
+                        .requestMatchers(HttpMethod.GET, "/api/stats/**").hasAnyRole("administrator", "organizator")
+                        .requestMatchers(HttpMethod.GET, "/api/zarada/**").hasAnyRole("administrator", "organizator")
                         
                         .requestMatchers(HttpMethod.GET, "dogadjaji/**", "karte/**")
                         .permitAll()
