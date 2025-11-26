@@ -17,6 +17,28 @@ const percentageTooltipFormatter = (value) => {
     return [`${value.toFixed(2)} %`, `Provizija`];
 };
 
+const customDogadjajTooltip = ({ active, payload, label }) => {
+    if (active && payload && payload.length) {
+        const data = payload[0].payload;
+        const ukupno = data.ukupno !== undefined ? data.ukupno.toFixed(2) : 'N/A';
+        
+        return (
+            <div className="p-2 bg-white border border-gray-300 rounded shadow-md">
+                <p className="font-bold text-lg mb-1">{data.nazivDogadjaja}</p>
+                <p className="text-blue-600 font-bold mb-2">Ukupno: {ukupno} KM</p>
+                
+                {payload.map((entry, index) => (
+                    <p key={`item-${index}`} style={{ color: entry.color }}>
+                        {entry.name}: {entry.value.toFixed(2)} KM
+                    </p>
+                ))}
+            </div>
+        );
+    }
+    return null;
+};
+
+
 const RevenueStats = () => {
   const { user, isLoading } = useUser();
 
@@ -28,9 +50,9 @@ const RevenueStats = () => {
     poMjesecima: [],
     sveVrsteKarata: [],
     ukupno: 0, 
-    poOrganizatoruPostotci: [], 
-    netoZarada: 0, 
-    ukupniPostotakAplikacije: 0, 
+    poOrganizatoruPostotci: [],
+    netoZarada: 0,
+    ukupniPostotakAplikacije: 0,
     detaljniNetoPoOrganizatoru: [], 
   });
 
@@ -81,10 +103,7 @@ const RevenueStats = () => {
         const baseUrl = "http://localhost:9000/api/zarada";
         const organizatoriUrl = "http://localhost:9000/organizatori"; 
 
-        const axiosConfig = { 
-            headers, 
-            maxRedirects: 0
-        };
+        const axiosConfig = { headers, maxRedirects: 0 };
 
         let godinaRes, dogadjajRes, organizatorRes, ukupnoRes;
         let sviOrganizatoriRes = { data: [] }; 
@@ -113,6 +132,7 @@ const RevenueStats = () => {
             ? axios.get(`${baseUrl}/godina/${godina}/mjeseci/${id}`, axiosConfig)
             : axios.get(`${baseUrl}/godina/${godina}/mjeseci`, axiosConfig);
         });
+
         const mjeseciResponses = await Promise.all(mjeseciPromises);
         const mjeseciAll = mjeseciResponses.flatMap((res, index) => {
             if (!godinaRes.data[index]) return [];
@@ -121,18 +141,29 @@ const RevenueStats = () => {
         });
 
         const godineMapped = (godinaRes.data || []).map(g => ({ godina: g.godina, zarada: g.iznos }));
+
         const rawDogadjajData = dogadjajRes.data || [];
         const dogadjajiGroupedForStack = rawDogadjajData.reduce((acc, curr) => {
             const eventId = curr.dogadjajId;
             const vrsta = curr.vrstaKarte;
             const naziv = curr.nazivDogadjaja;
             const iznos = Number(curr.iznos) || 0;
-            if (!acc[eventId]) { acc[eventId] = { nazivDogadjaja: naziv }; }
+
+            if (!acc[eventId]) {
+                acc[eventId] = {
+                    nazivDogadjaja: naziv,
+                    ukupno: 0, 
+                };
+            }
+            
             acc[eventId][vrsta] = (acc[eventId][vrsta] || 0) + iznos;
+            acc[eventId].ukupno += iznos; 
             return acc;
         }, {});
+        
         const dogadjajiMapped = Object.values(dogadjajiGroupedForStack); 
         const sveVrsteKarata = [...new Set(rawDogadjajData.map(d => d.vrstaKarte))];
+
         const brutoUkupno = ukupnoRes.data?.zarada || 0;
         
         let finalOrganizatoriBruto = (organizatorRes.data || []).map(org => ({
@@ -152,23 +183,22 @@ const RevenueStats = () => {
             
             finalOrganizatoriBruto.forEach(orgZarada => {
                 const detalji = sviOrganizatori.find(o => o.korisnickoIme === orgZarada.organizator);
-                const postotakProvizije = detalji ? detalji.postotak : 0;
+                const postotakProvizijePlatforme = detalji ? detalji.postotak : 0; 
                 const zarada = Number(orgZarada.zarada) || 0; 
 
-                const postotakAplikacije = 100 - postotakProvizije; 
-                const prihodAplikacije = zarada * (postotakAplikacije / 100); 
+                const prihodPlatforme = zarada * (postotakProvizijePlatforme / 100); 
                 
-                totalNetoZarada += prihodAplikacije;
+                totalNetoZarada += prihodPlatforme;
 
-                finalOrganizatoriPostotci.push({
-                    organizator: orgZarada.organizator,
-                    postotak: postotakProvizije
+                finalOrganizatoriPostotci.push({ 
+                    organizator: orgZarada.organizator, 
+                    postotak: postotakProvizijePlatforme 
                 });
 
                 detaljniNeto.push({
                     organizator: orgZarada.organizator,
-                    netoIznos: prihodAplikacije,
-                    netoPostotak: postotakAplikacije,
+                    netoIznos: prihodPlatforme,
+                    netoPostotak: postotakProvizijePlatforme,
                 });
             });
             
@@ -194,7 +224,7 @@ const RevenueStats = () => {
           poOrganizatoruPostotci: finalOrganizatoriPostotci, 
           netoZarada: finalNetoZarada,
           ukupniPostotakAplikacije: finalUkupniPostotakAplikacije, 
-          detaljniNetoPoOrganizatoru: detaljniNeto, // NOVO
+          detaljniNetoPoOrganizatoru: detaljniNeto, 
         });
 
       } catch (error) {
@@ -272,7 +302,7 @@ const RevenueStats = () => {
             <CartesianGrid strokeDasharray="3 3" />
             <XAxis dataKey="nazivDogadjaja" />
             <YAxis />
-            <Tooltip formatter={(v) => `${v.toFixed(2)} KM`} />
+            <Tooltip content={customDogadjajTooltip} /> 
             <Legend />
         
             {revenueData.sveVrsteKarata.map((vrsta, index) => (
@@ -312,7 +342,7 @@ const RevenueStats = () => {
 
       {user?.role === "administrator" && revenueData.poOrganizatoruPostotci.length > 0 && ( 
         <div className="mb-8">
-          <h3 className="font-semibold mb-2">Provizije Organizatora (%)</h3>
+          <h3 className="font-semibold mb-2">Provizija Platforme (Administratora) (%)</h3>
           <ResponsiveContainer width="100%" height={300}>
             <BarChart data={revenueData.poOrganizatoruPostotci}>
               <CartesianGrid strokeDasharray="3 3" />
@@ -326,7 +356,7 @@ const RevenueStats = () => {
               <Bar 
                 dataKey="postotak" 
                 fill="#4c78a8" 
-                name="Provizija (%)" 
+                name="Provizija Platforme (%)" 
               />
             </BarChart>
           </ResponsiveContainer>
@@ -335,7 +365,7 @@ const RevenueStats = () => {
       
       {user?.role === "administrator" && revenueData.detaljniNetoPoOrganizatoru.length > 0 && (
         <div className="mt-10 p-6 bg-gray-50 rounded-lg shadow-inner">
-          <h3 className="text-xl font-bold mb-4 text-blue-700">Neto Prihod Aplikacije Po Organizatoru</h3>
+          <h3 className="text-xl font-bold mb-4 text-blue-700">Neto prihod aplikacije (administratora) po organizatoru</h3>
           
           <div className="space-y-4">
             {revenueData.detaljniNetoPoOrganizatoru.map((item) => (
@@ -351,7 +381,7 @@ const RevenueStats = () => {
                     Neto prihod aplikacije: {item.netoIznos.toFixed(2)} KM
                   </p>
                   <p className="text-sm text-gray-500">
-                    Zadržani postotak aplikacije: {item.netoPostotak.toFixed(2)} %
+                    Neto udio aplikacije: {item.netoPostotak.toFixed(2)} %
                   </p>
                 </div>
               </div>
