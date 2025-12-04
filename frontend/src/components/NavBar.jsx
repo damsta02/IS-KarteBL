@@ -20,6 +20,7 @@ const NavBar = () => {
             <span>Početna</span>
           </Link>
           {
+            //korisnik
            (!user || user.role === "korisnik") &&
           <Link to="/kontakt" className="flex items-center space-x-2 hover:text-gray-800">
             <i className="fas fa-phone"></i>
