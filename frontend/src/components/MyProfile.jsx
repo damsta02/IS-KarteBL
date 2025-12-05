@@ -24,7 +24,7 @@ export const MyProfile = () => {
           }
         });
 
-        //ovde stao. treba mi endpoint koji vraca sifru korisnika. 
+         
         setKorisnik(response.data);
        
 

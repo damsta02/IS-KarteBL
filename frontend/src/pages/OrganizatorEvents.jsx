@@ -185,7 +185,7 @@ const currentEvents = sortedEvents.slice(indexOfFirstEvent, indexOfLastEvent);
             <option value="odbijen">Odbijen</option>
             <option value="azuriran">Ažuriran</option>
             <option value="sakriven">Sakriven</option>
-            <option value="istekao">Istekao</option>
+            <option value="istekao">Prošao</option>
               </select>
         </div>
 
@@ -305,7 +305,7 @@ const currentEvents = sortedEvents.slice(indexOfFirstEvent, indexOfLastEvent);
       : "#7f8c8d" // sivo - ostali (npr. sakriven)
   }}
 >
-  {expired(dogadjaj) ? "istekao" : dogadjaj.odobren}
+  {expired(dogadjaj) ? "prošao" : dogadjaj.odobren}
 </p>
 
 

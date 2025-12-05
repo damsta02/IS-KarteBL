@@ -105,31 +105,29 @@ const currentEvents = sortedEvents.slice(indexOfFirstEvent, indexOfLastEvent);
   //const currentEvents = filteredEvents.slice(indexOfFirstEvent, indexOfLastEvent);
 
 
-  // Dinamičko određivanje boje kartice po statusu
+// Dinamičko određivanje boje kartice po statusu – usklađeno s organizatorom
 const getCardStyle = (event) => {
   const isExpired = expired(event);
 
+  // Ako je događaj prošao, uvijek je crvena kartica (kao kod organizatora)
+  if (isExpired) {
+    return "bg-red-100 border-2 border-red-500";
+  }
+
   switch (event.odobren) {
     case "aktivan":
-      return isExpired
-        ? "bg-red-100 border-2 border-red-400"   // istekao
-        : "bg-green-100 border-2 border-green-400"; // aktivan
+      return "bg-green-100 border-2 border-green-500";      // aktivan
     case "zahtjev":
-      return isExpired
-        ? "bg-red-100 border-2 border-red-400"
-        : "bg-yellow-100 border-2 border-yellow-400";
+      return "bg-amber-100 border-2 border-amber-500";      // zahtjev
     case "azuriran":
-      return isExpired
-        ? "bg-red-100 border-2 border-red-400"
-        : "bg-blue-100 border-2 border-blue-400";
+      return "bg-blue-100 border-2 border-blue-500";        // ažuriran
     case "sakriven":
-      return isExpired
-        ? "bg-red-100 border-2 border-red-400"
-        : "bg-gray-100 border-2 border-gray-400";
+      return "bg-gray-100 border-2 border-gray-400";        // sakriven
     default:
-      return "bg-white border border-gray-300";
+      return "bg-gray-100 border border-gray-300";          // fallback
   }
 };
+
 
 
 
@@ -154,7 +152,7 @@ const getCardStyle = (event) => {
     <option value="zahtjev">Zahtjev</option>
     <option value="azuriran">Ažuriran</option>
     <option value="sakriven">Sakriven</option>
-    <option value="istekao">Istekao</option>
+    <option value="istekao">Prošao</option>
   </select>
 </div>
 
@@ -202,30 +200,27 @@ const getCardStyle = (event) => {
                   alt={`Slika ${event.naziv}`} 
                   className="w-full sm:w-32 h-32 object-cover">
                 </img>
-                <div className={`p-4 flex-1 relative ${event.odobren==="aktivan" ? 'bg-green-100' : ''}`}>
+                <div className="p-4 flex-1 relative  ">
                   
-                  {event.odobren === "aktivan" && (
-                  <div className="absolute top-1 right-1 font-bold text-sm opacity-80"
-                    style={{ color: expired(event) ? "#e74c3c" : "#2ecc71" }}>
-                    {expired(event) ? "Istekao" : "Odobren"}
-                  </div>
-                  )}
+                  <div
+  className="absolute top-1 right-1 font-bold text-sm opacity-80"
+  style={{ color: expired(event) ? "#e74c3c" : "#2c3e50" }}
+>
+  {expired(event)
+    ? "Prošao"
+    : event.odobren === "aktivan"
+    ? "Aktivan"
+    : event.odobren === "sakriven"
+    ? "Sakriven"
+    : event.odobren === "azuriran"
+    ? "Ažuriran"
+    : event.odobren === "zahtjev"
+    ? "Zahtjev"
+    : ""}
+</div>
 
-                  {(event.odobren==="sakriven") && (
-                    <div className="absolute top-1 right-1 text-black-500 font-bold text-sm opacity-80">
-                    {`Sakriven ${expired(event) ? " istekao" : ""}`}
-                  </div>
-                  )}
-                  {(event.odobren==="azuriran") && (
-                    <div className="absolute top-1 right-1 text-blue-500 font-bold text-sm opacity-80">
-                    {`Azuriran ${expired(event) ? " istekao" : ""}`}
-                  </div>
-                  )}
-                  {(event.odobren==="zahtjev") && (
-                    <div className="absolute top-1 right-1 text-yellow-500 font-bold text-sm opacity-80">
-                    {`Zahtjev ${expired(event) ? " istekao" : ""}`}
-                  </div>
-                  )}
+
+
                   <h2 className="text-xl font-semibold">{event.naziv}</h2>
                   <p className="text-gray-600">Datum: {event.datum.split("-").reverse().join(".")}</p>
                   <button 
