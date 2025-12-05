@@ -82,6 +82,7 @@ export default function Input({ fieldType, size = '20rem', labelText = 'default'
                 id="outlined-disabled"
                 label={labelText}
                 defaultValue={defaultValue}
+                name={name}
                 sx={dynamicStyles}
               />
             );
