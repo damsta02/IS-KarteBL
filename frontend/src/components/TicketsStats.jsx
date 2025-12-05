@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import {useEffect, useState } from "react";
 import axios from "axios";
 import { useUser } from "../utils/UserContext";
+import React from "react"
 
 const getMonthName = (monthNumber) => {
   const monthNames = [
@@ -137,9 +138,37 @@ const TicketsStats = () => {
                 tip: vrsta || 'Nije specifikovano!',
                 brojKarata: broj
             });
+
         });
 
         const poDogadjajuFinal = Object.values(dogadjajiGrupirani);
+
+        const uniqueIds = poDogadjajuFinal.map(e => e.dogadjajId).filter(Boolean);
+
+        if (uniqueIds.length > 0) {
+          const detailPromises = uniqueIds.map(id =>
+            axios.get(`http://localhost:9000/dogadjaji/${id}`, { headers })
+              .then(res => ({ id, data: res.data }))
+              .catch(err => ({ id, error: err }))
+          );
+
+          const results = await Promise.allSettled(detailPromises);
+          const detailsMap = {};
+          results.forEach(r => {
+            if (r.status === 'fulfilled' && r.value && r.value.id) {
+              detailsMap[r.value.id] = r.value.data;
+            }
+          });
+          poDogadjajuFinal.forEach(evt => {
+            const d = detailsMap[evt.dogadjajId];
+            evt.datum = d ? d.datum : null;
+            evt.vrijeme = d ? d.vrijeme : null;
+            evt.lokacija = d ? d.lokacija : null;
+          });
+        } else {
+
+          poDogadjajuFinal.forEach(evt => (evt.vrijeme = null, evt.vrijeme = null, evt.lokacija=null));
+        }
 
         const organizatoriMapped = (organizatorRes.data || []).map((org) => ({
           organizator: org.korisnickoIme,
@@ -169,108 +198,225 @@ const TicketsStats = () => {
 
   return (
     <div className="p-6 bg-white rounded-xl shadow">
-      <h2 className="text-2xl font-bold mb-4 text-blue-600">📊 Statistika prodaje karata</h2>
+      <h2 className="text-2xl font-bold mb-4 text-blue-600 text-center">📊 Statistika prodaje karata</h2>
 
-      <section className="mb-6">
-        <h3 className="font-semibold text-lg mb-2">Po godini:</h3>
-        {ticketsData.poGodini.length > 0 ? (
-          <ul className="list-disc pl-5">
-            {ticketsData.poGodini.map((item) => (
-              <li key={item.godina}>
-                {item.godina}: <strong>{item.brojKarata}</strong>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p>Nema dostupnih podataka.</p>
-        )}
-      </section>
+      <section className="text-center mt-20 mb-20">
+        <div className="rounded-lg overflow-hidden border border-[#282231]  inline-block mx-auto w-[70rem]">
+          <table className="table-fixed w-full">
+            <colgroup>
+              <col style={{ width: '15%' }} />
+              <col style={{ width: '25%' }} />
+              <col style={{ width: '30%' }} />
+              <col style={{ width: '30%' }} />
+            </colgroup>
 
-      <section className="mb-6">
-        <h3 className="font-semibold text-lg mb-2">Po mjesecima:</h3>
+            <thead>
+              <tr>
+                <th colSpan={4} className="px-4 py-2 text-center font-semibold bg-[#282231] text-white">
+                  Prodate karte po mjesecima i godinama
+                </th>
+              </tr>
+            </thead>
 
-        {ticketsData.poMjesecima.length > 0 ? (
-          ticketsData.poMjesecima.map((god) => (
-            <div key={god.godina} className="mb-4">
-              <h4 className="font-semibold text-blue-700">{god.godina}</h4>
+            <tbody>
+              {ticketsData?.poMjesecima && ticketsData.poMjesecima.length > 0 ? (
+                ticketsData.poMjesecima.map((god) => {
+                  const monthCount = god.mjeseci?.length || 0;
 
-              {god.mjeseci.length > 0 ? (
-                <ul className="list-disc pl-5">
-                  {god.mjeseci.map((m) => (
-                    <li key={m.mjesec}>
-                      {getMonthName(m.mjesec)}: <strong>{m.brojKarata}</strong>
-                    </li>
-                  ))}
-                </ul>
+                  if (monthCount === 0) {
+                    return (
+                      <tr key={god.godina} className="border-t-4 border-[#282231]">
+                        <td className="px-4 py-2 text-center align-middle">{god.godina}</td>
+                        <td colSpan={2} className="px-4 py-2 text-center align-middle">
+                          <span className="text-gray-500">Nema podataka za mjesece u ovoj godini.</span>
+                        </td>
+                      </tr>
+                    );
+                  }
+
+                  const firstMonth = god.mjeseci[0];
+
+                  return (
+                    <React.Fragment key={god.godina}>
+                      <tr className=" border-t-4 border-[#282231]">
+                        <td rowSpan={monthCount} className="px-4 py-2 text-center align-middle border-r border-[#282231]">
+                          {god.godina}
+                        </td>
+                        <td className="px-4 py-2 text-center align-middle">
+                          {getMonthName(firstMonth.mjesec)}
+                        </td>
+                        <td className="px-4 py-2 text-center align-middle border-l border-[#282231]">
+                          <strong>{firstMonth.brojKarata}</strong>
+                        </td>
+                        <td rowSpan={monthCount} className="px-4 py-2 text-center align-middle border-l border-[#282231]">
+                          <strong>{ticketsData.poGodini?.find((y) => y.godina === god.godina)?.brojKarata}</strong>
+                        </td>
+                      </tr>
+
+                      {god.mjeseci.slice(1).map((m) => (
+                        <tr key={`${god.godina}-${m.mjesec}`} className="border-t border-[#282231]">
+                          <td className="px-4 py-2 text-center align-middle">{getMonthName(m.mjesec)}</td>
+                          <td className="px-4 py-2 text-center align-middle border-l border-[#282231]">
+                            <strong>{m.brojKarata}</strong>
+                          </td>
+                        </tr>
+                      ))}      
+                    </React.Fragment>
+                  );
+                })
               ) : (
-                <p className="text-gray-500 ml-4">Nema podataka za mjesece u ovoj godini.</p>
+                <tr>
+                  <td colSpan={4} className="px-4 py-4 text-center">
+                    Nema podataka
+                  </td>
+                </tr>
               )}
-            </div>
-          ))
-        ) : (
-          <p>Nema podataka o mjesecima.</p>
-        )}
+            </tbody>
+          </table>
+        </div>
       </section>
 
-      <section className="mb-6">
-        <h3 className="font-semibold text-lg mb-2">Po događaju i vrsti karte:</h3>
-        {ticketsData.poDogadjaju.length > 0 ? (
-          <div className="space-y-4">
-            {ticketsData.poDogadjaju.map((eventItem, index) => {
-                
-                const totalTickets = eventItem.tipoviKarata.reduce((sum, tip) => sum + tip.brojKarata, 0);
+      <section className="text-center mb-20">
+        <div className="rounded-lg overflow-hidden border border-[#282231] inline-block mx-auto w-[70rem]">
+          <table className="table-fixed w-full">
+            {/* columns: Event | Tip karte | Broj karata | Ukupno */}
+            <colgroup>
+              <col style={{ width: '15%' }} />
+              <col style={{ width: '12%' }} />
+              <col style={{ width: '8%' }} />
+              <col style={{ width: '15%' }} />
+              <col style={{ width: '10%' }} />
+              <col style={{ width: '20%' }} />
+              <col style={{ width: '20%' }} />
+            </colgroup>
 
-                return (
-              <div 
-                key={`${eventItem.dogadjajId || index}-${eventItem.nazivDogadjaja}`}
-                className="border-l-4 border-blue-500 pl-3" 
-              >
-                <h4 className="font-bold text-gray-800 mb-1">{eventItem.nazivDogadjaja}</h4>
-                
-                <p className="text-sm font-semibold text-blue-600 mb-2">
-                    Ukupno prodato: {totalTickets} karata
-                </p>
-                
-                {eventItem.tipoviKarata && eventItem.tipoviKarata.length > 0 ? (
-                  <ul className="list-disc pl-5 text-sm text-gray-600">
-                    {eventItem.tipoviKarata.map((tipKarte, tipIndex) => (
-                      <li key={tipIndex}>
-                        {tipKarte.tip}: <strong>{tipKarte.brojKarata}</strong> prodatih
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="text-gray-500 text-sm">Nema podataka o vrstama karata.</p>
-                )}
-              </div>
-            );
-            })}
-          </div>
-        ) : (
-          <p>Nema podataka po događajima.</p>
-        )}
+            <thead>
+              <tr>
+                <th colSpan={7} className="px-4 py-2 text-center font-semibold bg-[#282231] text-white">
+                  Prodate karte po događajima
+                </th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {ticketsData?.poDogadjaju && ticketsData.poDogadjaju.length > 0 ? (
+                ticketsData.poDogadjaju.sort((a, b) => new Date(b.datum) - new Date(a.datum)).map((eventItem, index) => {
+                  const tipovi = eventItem.tipoviKarata || [];
+                  const tipCount = tipovi.length;
+                  // compute totalTickets defensively
+                  const totalTickets = tipovi.reduce((sum, tip) => sum + (tip?.brojKarata || 0), 0);
+
+                  if (tipCount === 0) {
+                    return (
+                      <tr key={`${eventItem.dogadjajId || index}-${eventItem.nazivDogadjaja}`} className="border-b-2 border-[#282231]">
+                        <td className="px-4 py-2 align-middle text-left">{eventItem.nazivDogadjaja}</td>
+                        <td colSpan={7} className="px-4 py-2 text-center align-middle text-gray-500">Nema podataka o vrstama karata.</td>
+                        <td className="px-4 py-2 text-center align-middle border-l border-[#282231]"><strong>{totalTickets}</strong></td>
+                      </tr>
+                    );
+                  }
+
+                  const firstTip = tipovi[0];
+                  
+                  return (
+                    <React.Fragment key={`${eventItem.dogadjajId || index}-${eventItem.nazivDogadjaja}`}>
+                      <tr className=" border-t-4 border-[#282231]">
+                        {/* event name spanning all tip rows */}
+                        <td rowSpan={tipCount} className="px-4 py-2 text-center align-middle text-left border-r border-[#282231]">
+                          {eventItem.nazivDogadjaja}
+                        </td>
+
+                        <td rowSpan={tipCount} className="px-4 py-2 text-center align-middle text-left border-r border-[#282231]">
+                          {eventItem.datum}
+                        </td>
+
+                        <td rowSpan={tipCount} className="px-4 py-2 text-center align-middle text-left border-r border-[#282231]">
+                          {eventItem.vrijeme.slice(0,5)}
+                        </td>
+
+                        <td rowSpan={tipCount} className="px-4 py-2 text-center align-middle text-left border-r border-[#282231]">
+                          {eventItem.lokacija}
+                        </td>
+
+                        {/* first tip name */}
+                        <td className="px-4 py-2 text-center align-middle">{firstTip.tip}</td>
+
+                        {/* first tip count */}
+                        <td className="px-4 py-2 text-center align-middle border-l border-[#282231]">
+                          <strong>{firstTip.brojKarata}</strong>
+                        </td>
+
+                        {/* total tickets spanning rows */}
+                        <td rowSpan={tipCount} className="px-4 py-2 text-center align-middle border-l border-[#282231]">
+                          <strong>{totalTickets}</strong>
+                        </td>
+                      </tr>
+
+                      {/* remaining tips */}
+                      {tipovi.slice(1).map((tip, ti) => (
+                        <tr key={`${eventItem.dogadjajId || index}-${tip.tip}-${ti}`} className="border-t border-[#282231]">
+                          <td className="px-4 py-2 text-center align-middle">{tip.tip}</td>
+                          <td className="px-4 py-2 text-center align-middle border-l border-[#282231]"><strong>{tip.brojKarata}</strong></td>
+                          {/* no cell for total here because it is rowSpanned in the first row */}
+                        </tr>
+                      ))}
+                    </React.Fragment>
+                  );
+                })
+              ) : (
+                <tr>
+                  <td colSpan={7} className="px-4 py-4 text-center">
+                    Nema podataka
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       </section>
-
       {user?.role === "administrator" &&
         ticketsData.poOrganizatoru.length > 0 && (
-          <section className="mb-6">
-            <h3 className="font-semibold text-lg mb-2">Po organizatoru:</h3>
-            <ul className="list-disc pl-5">
-              {ticketsData.poOrganizatoru.map((item) => (
-                <li key={item.organizator}>
-                  {item.organizator}: <strong>{item.brojKarata}</strong>
-                </li>
-              ))}
-            </ul>
+          
+          <section className="text-center">
+            <div className="rounded-lg overflow-hidden border border-[#282231] inline-block mx-auto w-[70rem]">
+              <table className="table-fixed w-full">
+                <thead>
+                  <tr>
+                    <th colSpan={2} className="px-4 py-2 text-center font-semibold bg-[#282231] text-white">
+                      Prodate karte po organizatoru
+                    </th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {ticketsData?.poOrganizatoru && ticketsData.poOrganizatoru.length > 0 ? (
+                    ticketsData.poOrganizatoru.map((item) => (
+                      <tr key={item.organizator} className="border-t border-[#282231]">
+                        <td className="px-4 py-2 text-left align-middle border-r border-bg-[#282231] text-center">
+                          {item.organizator}
+                        </td>
+                        <td className="px-4 py-2 text-center align-middle">
+                          <strong>{item.brojKarata}</strong>
+                        </td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr>
+                      <td colSpan={2} className="px-4 py-4 text-center text-gray-500">
+                        Nema podataka.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
           </section>
         )}
 
-      <section>
+      <section className="text-center mt-20">
         <h3 className="font-semibold text-lg mb-2">Ukupno prodatih karata:</h3>
         <p className="text-xl font-bold text-gray-800">
           🎟️ {ticketsData.ukupno}
-          {user?.role === "administrator" && " (Globalna suma)"}
-          {user?.role === "organizator" && " (Vaša suma)"}
         </p>
       </section>
     </div>

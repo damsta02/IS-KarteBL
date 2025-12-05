@@ -5,11 +5,16 @@ import React, { useState} from "react";
 import { jwtDecode } from "jwt-decode";
 import axios from "axios";
 import { useEffect } from "react";
+import CreateEventForm from "./CalendarTest";
+import expired from "../components/Expired";
 
 const UpdateEvent = ()=>{
 
+
     const [event, setEvent] = useState(null);
     const [id,setID]= useState(null);
+
+    const createRef = React.useRef(null);
 
     useEffect(() => {
         const fetchEvent = async () => {
@@ -26,7 +31,24 @@ const UpdateEvent = ()=>{
         fetchEvent();
     }, [id]); 
 
+    function setInputValueByName(name, newValue) {
+  const el = document.querySelector(`input[name="${name}"], textarea[name="${name}"]`);
+  if (!el) return false;
 
+  // robust native setter
+  const proto = Object.getPrototypeOf(el);
+  const nativeSetter =
+    Object.getOwnPropertyDescriptor(proto, 'value')?.set ||
+    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+
+  nativeSetter.call(el, newValue);
+
+  // dispatch events so React/MUI handlers run
+  el.dispatchEvent(new window.Event('input', { bubbles: true }));
+  el.dispatchEvent(new window.Event('change', { bubbles: true }));
+
+  return true;
+}
 
     const [numberOfTickets, setNumberOfTickets] = useState(null);
       
@@ -45,22 +67,22 @@ const UpdateEvent = ()=>{
     const [nazivv, setNaziv] = useState("");
     const [lokacijaa, setLokacija] = useState("");
     const [opiss, setOpis] = useState("");
-    const [date, setDate] = useState("");
-    const [time, setTime] = useState("");
-    const [errors, setErrors] = useState({ date: '', time: '' });
 
     const [minTickets, setMinTickets] = useState(null);
 
     useEffect(() => {
         let url;
         if (event) {
-          setDate(event.datum);
-          setTime(event.vrijeme);
           setNaziv(event.naziv);
           setLokacija(event.lokacija);
           setOpis(event.opis);
           setNumberOfTickets(event.karte.length);
           setMinTickets(event.karte.length);
+          setInputValueByName('Naslova', event.naziv);
+          setInputValueByName('Lokacijaa', event.lokacija);
+          //setInputValueByName('Datuma', event.datum.split('-').reverse().join('.')+". "+ event.vrijeme.slice(0,5));
+          setInputValueByName('Opisa', event.opis);
+          createRef.current?.setDate(event.datum+"T"+event.vrijeme);
           async function getImage(){
             const imageResponse = await fetch(`http://localhost:9000/dogadjaji/dogadjaj/${id}/slika`);
              if (!imageResponse.ok) {
@@ -81,38 +103,15 @@ const UpdateEvent = ()=>{
         }
       }, [event]);
 
-    useEffect(() => {
-      if (time.length > 0 && time.length < 6) {
-        setTime(prev => prev + ':00');
-      }
-    }, [time]);
-
     const handleNumberOfTicketsChange = (e) => {
       const value =Math.max(minTickets,Number(e.target.value)) ;
       setNumberOfTickets(value);
     };
 
-    const validateDate = (value) => {
-    const dateRegex = /^(0[1-9]|[12][0-9]|3[01]).(0[1-9]|1[0-2]).\d{4}.$/;
-    return dateRegex.test(value) ? '' : 'Pogrešan format. Koristi dd.mm.yyyy.';
-    };
+    const [selected, setSelected] = useState({ datum: "", vrijeme: "" });
 
-    const validateTime = (value) => {
-    const timeRegex = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
-    return timeRegex.test(value) ? '' : 'Pogrešan format. Koristi hh:mm';
-    };
+    const handleDateChange = ({ datum, vrijeme }) => setSelected({ datum, vrijeme });
 
-    const handleDateChange = (e) => {
-    const value = e.target.value;
-    setDate(value);
-    setErrors((prev) => ({ ...prev, date: validateDate(value) }));
-    };
-
-    const handleTimeChange = (e) => {
-    const value = e.target.value;
-    setTime(value);
-    setErrors((prev) => ({ ...prev, time: validateTime(value) }));
-    };
 
     const [isVisible, setIsVisible] = useState(false);
     
@@ -142,9 +141,31 @@ const UpdateEvent = ()=>{
         setIsCheckVisible(false);
     }
 
+    useEffect(() => {
+      if (!event || !Array.isArray(event.karte) || minTickets <= 0) return;
+
+      // small delay to ensure inputs were mounted
+      const t = setTimeout(() => {
+        // iterate up to minTickets (or up to event.karte.length)
+        const count = Math.min(minTickets, event.karte.length);
+        for (let i = 0; i < count; i++) {
+          const k = event.karte[i];
+
+          console.log(k);
+          setInputValueByName(`Kartaa${i}`, k?.vrstaKarte ?? '');
+          setInputValueByName(`Cijenaa${i}`, k?.cijena != null ? String(k.cijena) : '');
+          setInputValueByName(`NumTicketsa${i}`, k?.maxBrojKarata != null ? String(k.maxBrojKarata) : '');
+        }
+      }, 0);
+
+      return () => clearTimeout(t);
+    }, [event, minTickets]);
+
+    
+
     const handleSubmit = async () => {
           let naziv = document.getElementsByName("Naslova")[0]?.value || "";
-          const datum = document.getElementsByName("Datuma")[0]?.value || "";
+          const datum = selected.datum;
           let lokacija = document.getElementsByName("Lokacijaa")[0]?.value || "";
           const opis = document.getElementsByName("Opisa")[0]?.value || "";
           
@@ -189,13 +210,18 @@ const UpdateEvent = ()=>{
           const event1 = {
             naziv,
             datum: formattedDatum,
-            vrijeme:time,
+            vrijeme:selected.vrijeme,
             lokacija,
             opis,
             administratorId: event.administratorId,
             organizatorId,
             odobren,
           };
+
+          if(expired(event1)){
+            alert("Datum mora biti u buducnosti");
+            return;
+          }
         
           const formData = new FormData();
           const jsonBlob = new Blob([JSON.stringify(event1)], { type: "application/json" });
@@ -305,10 +331,7 @@ const UpdateEvent = ()=>{
 
 
             <Input name="Lokacijaa"fieldType='outlined-required' labelText = 'Lokacija dogadjaja'></Input>
-            <Input name="Datuma"fieldType='outlined-required' labelText = 'Datum dogadjaja (dd.mm.yyyy.)'  onBlur={handleDateChange}></Input>
-            {errors.date && <p className="text-red-600">{errors.date}</p>}
-            <Input name="Vrijemea"fieldType='outlined-required' labelText = 'Vrijeme dogadjaja (hh:mm)' onBlur={handleTimeChange}></Input>
-            {errors.time && <p className="text-red-600">{errors.time}</p>}
+            <CreateEventForm ref={createRef} name = "Datuma" onDateChange={handleDateChange}></CreateEventForm>
             <Input name="Opisa"fieldType='textArea' size = '70.5rem'rows = {10} labelText = 'Unesite opis događaja*' defaultValue ={opiss} helperText='' maxHh='100rem'></Input>
             {minTickets && event &&( 
             <div className="flex flex-col items-center justify-center m-5">
@@ -319,10 +342,10 @@ const UpdateEvent = ()=>{
               <div className="bg-zinc-200 space-y-4 rounded-2xl p-10 mt-5">
                 {Array.from({ length: minTickets}).map((_, index) => (
                   <div key={index} className="flex bg-white rounded-2xl p-5">
-                    <Input name={"Kartaa"+index}fieldType="outlined-disabled" defaultValue={event.karte[index].vrstaKarte} labelText="Naziv karte" />
-                    <Input name={"Cijenaa"+index}fieldType="outlined-disabled" labelText="Cijena karte u KM*" defaultValue={event.karte[index].cijena} />
+                    <Input name={"Kartaa"+index}fieldType="outlined-disabled"  labelText="Naziv karte" />
+                    <Input name={"Cijenaa"+index}fieldType="outlined-disabled" labelText="Cijena karte u KM*"  />
                     {/*<Input name={"BonusInfo"+add+index}fieldType="outlined-required" labelText="Dodatne informacije" />*/}
-                    <Input name={"NumTicketsa"+index}fieldType="number" labelText="Broj karata*" defaultValue={event.karte[index].maxBrojKarata} minValue={event.karte[index].brojProdatihKarata} maxValue={100000}/>
+                    <Input name={"NumTicketsa"+index}fieldType="number" labelText="Broj karata*"  minValue={event.karte[index].brojProdatihKarata} maxValue={100000}/>
                   </div>
                 ))}
               </div>
@@ -344,8 +367,7 @@ const UpdateEvent = ()=>{
               key={refreshKey} 
               Picture={showIMG} 
               Title={document.getElementsByName("Naslova")[0]?.value ? document.getElementsByName("Naslova")[0]?.value : (event===null)?"":event.naziv} 
-              Date={(document.getElementsByName("Datuma")[0]?.value ? document.getElementsByName("Datuma")[0]?.value : (event===null)?"":event.datum.split('-').reverse().join('.') + '.') +" u "+ 
-                (document.getElementsByName("Vrijemea")[0]?.value ? document.getElementsByName("Vrijemea")[0]?.value : (event===null)?"":event.vrijeme.slice(0, 5) )+"h"} 
+              Date= {selected.datum + " u "+ selected.vrijeme.slice(0,5) + "h"} 
               Location={document.getElementsByName("Lokacijaa")[0]?.value ? document.getElementsByName("Lokacijaa")[0]?.value : (event===null)?"":event.lokacija} 
               Lnk={false}>
             </Event>
@@ -385,10 +407,11 @@ const UpdateEvent = ()=>{
                 naslov={document.getElementsByName("Naslova")[0]?.value ? document.getElementsByName("Naslova")[0]?.value : (event===null)?"":event.naziv}
                 showIMG={showIMG}
                 lokacija={document.getElementsByName("Lokacijaa")[0]?.value ? document.getElementsByName("Lokacijaa")[0]?.value : (event===null)?"":event.lokacija}
-                datum={(document.getElementsByName("Datuma")[0]?.value ? document.getElementsByName("Datuma")[0]?.value : (event===null)?"":event.datum.split('-').reverse().join('.') + '.')}
-                vrijeme={(document.getElementsByName("Vrijemea")[0]?.value ? document.getElementsByName("Vrijemea")[0]?.value : (event===null)?"":event.vrijeme.slice(0, 5) )}
+                datum={selected.datum}
+                vrijeme={selected.vrijeme.slice(0,5)}
                 opis={document.getElementsByName("Opisa")[0]?.value}
                 tickets={numberOfTickets}
+                org = {true}
               />
             )}
         </div>

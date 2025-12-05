@@ -3,7 +3,7 @@ import Footer from "../components/Footer";
 import { useState,useEffect } from "react";
 import axios from "axios";
 
-const EventPreview = ({ isVisible,closeDiv,naslov,showIMG,lokacija,datum,vrijeme,opis,tickets,marginTopValue=0, admin=false, id=null}) =>{
+const EventPreview = ({ isVisible,closeDiv,naslov,showIMG,lokacija,datum,vrijeme,opis,tickets,marginTopValue=0, admin=false, id=null, org=false}) =>{
   const [event, setEvent] = useState(null);
 
   useEffect(() => {
@@ -52,19 +52,54 @@ const EventPreview = ({ isVisible,closeDiv,naslov,showIMG,lokacija,datum,vrijeme
                   
                   <div className="flex flex-col justify-center items-center bg-zinc-200 rounded-2xl px-10 my-5">
                     <span className="text-2xl font-bold mb-5">Karte</span>
-                    {!admin && Array.from({ length: tickets }).map((_, index) => {
-                    const karta = document.getElementsByName("Karta"+index)[0];
-                    const cijenaInput = document.getElementsByName("Cijena"+index)[0];
+                    {!admin && (() => {
+                      // build list of items to render (prefix + index)
+                      const indices = [];
 
-                    return (
-                      <div key={index} className=" flex flex-col mb-5 rounded-2xl p-2 justify-center items-center bg-[#282231] text-white">
-                        <span className="font-bold text-xl ">{karta?.value}</span>
-                        <div className="bg-white rounded-xl text-black m-2 p-2">
-                          <div><b>Cijena:</b> {cijenaInput?.value.toFixed(2)} KM</div>
-                        </div>
-                      </div>
-                    );
-                  })}
+                      if (!org) {
+                        // plain mode: use empty prefix and stop when missing
+                        for (let i = 0; i < tickets; i++) {
+                          const karta = document.getElementsByName(`Karta${i}`)[0];
+                          const cijena = document.getElementsByName(`Cijena${i}`)[0];
+                          if (!karta && !cijena) break;
+                          indices.push({ prefix: '', idx: i });
+                        }
+                      } else {
+                        // org mode: collect 'a' series (0..)
+                        for (let i = 0; i < tickets; i++) {
+                          const karta = document.getElementsByName(`Kartaa${i}`)[0];
+                          const cijena = document.getElementsByName(`Cijenaa${i}`)[0];
+                          if (!karta && !cijena) break;
+                          indices.push({ prefix: 'a', idx: i });
+                        }
+                        // then collect 'aa' series (0..)
+                        for (let i = 0; i < tickets; i++) {
+                          const karta = document.getElementsByName(`Kartaaa${i}`)[0];
+                          const cijena = document.getElementsByName(`Cijenaaa${i}`)[0];
+                          if (!karta && !cijena) break;
+                          indices.push({ prefix: 'aa', idx: i });
+                        }
+                      }
+
+                      // now map over the indices array to render
+                      return indices.map(({ prefix, idx }) => {
+                        const karta = document.getElementsByName(`Karta${prefix}${idx}`)[0] || null;
+                        const cijena = document.getElementsByName(`Cijena${prefix}${idx}`)[0] || null;
+
+                        const cijenaRaw = cijena?.value ?? null;
+                        const cijenaNum = cijenaRaw !== null && cijenaRaw !== '' ? Number(cijenaRaw) : NaN;
+                        const cijenaText = Number.isFinite(cijenaNum) ? cijenaNum.toFixed(2) : '-';
+
+                        return (
+                          <div key={`${prefix}-${idx}`} className="flex flex-col mb-5 rounded-2xl p-2 justify-center items-center bg-[#282231] text-white">
+                            <span className="font-bold text-xl">{karta?.value ?? '—'}</span>
+                            <div className="bg-white rounded-xl text-black m-2 p-2">
+                              <div><b>Cijena:</b> {cijenaText === '-' ? '-' : `${cijenaText} KM`}</div>
+                            </div>
+                          </div>
+                        );
+                      });
+                    })()}
                   {
                   admin&&(Array.from({ length: event.karte.length }).map((_, index) => {
                     const karta = event.karte[index].vrstaKarte;
