@@ -5,7 +5,7 @@ import {
   BarChart, Bar,
   XAxis, YAxis,
   CartesianGrid, Tooltip, Legend,
-  ResponsiveContainer
+  ResponsiveContainer 
 } from "recharts";
 
 const monthNames = [
@@ -13,23 +13,47 @@ const monthNames = [
   "Jul", "August", "Septembar", "Oktobar", "Novembar", "Decembar"
 ];
 
+const formatCurrency = (value, currency = 'KM') => {
+    if (value === undefined || value === null) return `N/A ${currency}`;
+    
+    const numberValue = Number(value);
+    
+    const formatted = new Intl.NumberFormat('hr-BA', {
+        style: 'decimal',
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    }).format(numberValue);
+
+    let result = formatted.replace(/,/g, '#TEMP#');
+    result = result.replace(/\./g, ' '); 
+    result = result.replace(/#TEMP#/g, '.');
+
+    return `${result} ${currency}`;
+};
+
+
 const percentageTooltipFormatter = (value) => {
     return [`${value.toFixed(2)} %`, `Provizija`];
 };
 
+const customTooltipFormatter = (value, name) => {
+    return [formatCurrency(value, ''), name];
+};
+
+
 const customDogadjajTooltip = ({ active, payload, label }) => {
     if (active && payload && payload.length) {
         const data = payload[0].payload;
-        const ukupno = data.ukupno !== undefined ? data.ukupno.toFixed(2) : 'N/A';
+        const ukupno = data.ukupno !== undefined ? formatCurrency(data.ukupno) : 'N/A KM';
         
         return (
             <div className="p-2 bg-white border border-gray-300 rounded shadow-md">
-                <p className="font-bold text-lg mb-1">{data.nazivDogadjaja}</p>
-                <p className="text-blue-600 font-bold mb-2">Ukupno: {ukupno} KM</p>
+                <p className="font-bold text-lg mb-1">{label}</p> 
+                <p className="text-blue-600 font-bold mb-2">Ukupno: {ukupno}</p>
                 
                 {payload.map((entry, index) => (
                     <p key={`item-${index}`} style={{ color: entry.color }}>
-                        {entry.name}: {entry.value.toFixed(2)} KM
+                        {entry.name}: {formatCurrency(entry.value, '')} KM
                     </p>
                 ))}
             </div>
@@ -38,6 +62,63 @@ const customDogadjajTooltip = ({ active, payload, label }) => {
     return null;
 };
 
+const renderWrappedYAxisTick = (tickProps, maxWidth) => {
+  const { x, y, payload } = tickProps;
+  const text = payload.value;
+  
+  if (text.length * 7 < maxWidth && text.indexOf(' ') === -1) { 
+    return (
+      <g transform={`translate(${x},${y})`}>
+        <text 
+          x={0} 
+          y={0} 
+          dy={4} 
+          textAnchor="end" 
+          fill="#666" 
+          fontSize={12}
+        >
+          {text}
+        </text>
+      </g>
+    );
+  }
+
+  const words = text.split(/\s+/);
+  let line = '';
+  let lines = [];
+  const charWidth = 5;
+  
+  for (let i = 0; i < words.length; i++) {
+    const testLine = line + words[i] + ' ';
+    
+    if (testLine.length * charWidth > maxWidth && i > 0) {
+      lines.push(line);
+      line = words[i] + ' ';
+    } else {
+      line = testLine;
+    }
+  }
+  lines.push(line); 
+
+  const totalHeight = lines.length * 15; 
+
+  return (
+    <g transform={`translate(${x},${y})`}>
+      {lines.map((tspan, i) => (
+        <text
+          key={i}
+          x={0}
+          dy={i * 15 - (totalHeight / 2) + 7} 
+          textAnchor="end" 
+          fill="#999" 
+          fontSize={12}
+        >
+          {tspan.trim()}
+        </text>
+      ))}
+    </g>
+  );
+};
 
 const RevenueStats = () => {
   const { user, isLoading } = useUser();
@@ -167,8 +248,8 @@ const RevenueStats = () => {
         const brutoUkupno = ukupnoRes.data?.zarada || 0;
         
         let finalOrganizatoriBruto = (organizatorRes.data || []).map(org => ({
-             organizator: org.korisnickoIme,
-             zarada: org.iznos
+              organizator: org.korisnickoIme,
+              zarada: org.iznos
         }));
 
         let finalOrganizatoriPostotci = [];
@@ -247,88 +328,130 @@ const RevenueStats = () => {
 
   return (
     <div className="p-6 bg-white rounded-xl shadow">
-      <h2 className="text-2xl font-bold mb-6 text-blue-600">Statistika zarade</h2>
-
+      <h2 className="text-2xl font-bold mb-6 text-blue-600">Statistika prometa</h2>
       <div className="mb-8">
         <h3 className="font-semibold mb-2">Po godini</h3>
-        <ResponsiveContainer width="100%" height={300}>
-          <BarChart data={revenueData.poGodini}>
+        <div className="overflow-x-auto">
+          <BarChart 
+                data={revenueData.poGodini} 
+                width={revenueData.poGodini.length * 150 + 100} 
+                height={300}
+                margin={{ top: 20, right: 20, left: 10, bottom: 5 }}
+            >
             <CartesianGrid strokeDasharray="3 3" />
             <XAxis dataKey="godina" />
-            <YAxis />
-            <Tooltip formatter={(v) => `${v.toFixed(2)} KM`} />
+            <YAxis tickFormatter={(v) => formatCurrency(v, '')} />
+            <Tooltip formatter={customTooltipFormatter} />
             <Legend />
             <Bar dataKey="zarada" fill="#3b82f6" name="Zarada (KM)" />
           </BarChart>
-        </ResponsiveContainer>
+        </div>
       </div>
 
       <hr className="my-8" />
       
       <div className="mb-8">
         <h3 className="font-semibold mb-2">Po mjesecima (sve godine)</h3>
-        <ResponsiveContainer width="100%" height={300}>
-          <BarChart data={revenueData.poMjesecima}>
+        <div className="overflow-x-auto"> 
+          <BarChart 
+            data={revenueData.poMjesecima} 
+            width={revenueData.poMjesecima.length * 150 + 100} 
+            height={300}
+            margin={{ top: 20, right: 20, left: 10, bottom: 5 }}
+          >
             <CartesianGrid strokeDasharray="3 3" />
             <XAxis
               dataKey="mjesec"
               tickFormatter={(mjesec, index) => {
-                const monthIndex = parseInt(mjesec, 10) - 1;
                 const godina = revenueData.poMjesecima[index]?.godina;
-                return `${monthNames[monthIndex] || mjesec} ${godina || ''}`;
+                return `${godina || ''} - ${mjesec}`; 
               }}
             />
-            <YAxis />
-            <Tooltip formatter={(v) => `${v.toFixed(2)} KM`}
-                      labelFormatter={(label, payload) => {
-                        const data = payload[0]?.payload;
-                        if (!data) return label;
-                        const monthIndex = data.mjesec - 1;
-                        return `${monthNames[monthIndex]} ${data.godina}`;
-                      }} 
+            <YAxis tickFormatter={(v) => formatCurrency(v, '')} />
+            <Tooltip formatter={customTooltipFormatter}
+                    labelFormatter={(label, payload) => {
+                      const data = payload[0]?.payload;
+                      if (!data) return label;
+                      const monthIndex = data.mjesec - 1;
+                      return `${monthNames[monthIndex]} ${data.godina}`; 
+                    }} 
             />
             <Legend />
             <Bar dataKey="zarada" fill="#10b981" name="Zarada (KM)" />
           </BarChart>
-        </ResponsiveContainer>
+        </div>
       </div>
 
       <hr className="my-8" />
 
       <div className="mb-8">
-        <h3 className="font-semibold mb-2">Po događaju (Zarada po vrsti karte)</h3>
-        <ResponsiveContainer width="100%" height={300}>
-          <BarChart data={revenueData.poDogadjaju}>
+        <h3 className="font-semibold mb-2">Po događaju (Promet po vrsti karte)</h3>
+        <div className="overflow-y-auto" style={{ maxHeight: '700px', width: '820px' }}>
+          <BarChart 
+            data={revenueData.poDogadjaju}
+            layout="vertical" 
+            width={800} 
+            height={revenueData.poDogadjaju.length * 50 + 80} 
+            
+            margin={{ top: 20, right: 10, left: 220, bottom: 40 }} 
+          >
             <CartesianGrid strokeDasharray="3 3" />
-            <XAxis dataKey="nazivDogadjaja" />
-            <YAxis />
+            
+            <YAxis 
+              dataKey="nazivDogadjaja" 
+              type="category" 
+              width={200}
+              interval={0} 
+              orientation="left" 
+              
+              tick={(props) => renderWrappedYAxisTick(props, 200)} 
+            />
+            
+            <XAxis 
+              type="number" 
+              tickFormatter={(v) => formatCurrency(v, '')} 
+              label={{ value: 'Zarada (KM)', position: 'top', offset: 0 }}
+              orientation="top"
+            />
+            
             <Tooltip content={customDogadjajTooltip} /> 
-            <Legend />
+            
+            {/*<Legend 
+                verticalAlign="top" 
+                align="center" 
+                wrapperStyle={{ paddingTop: '20px' }} 
+            />*/}
         
             {revenueData.sveVrsteKarata.map((vrsta, index) => (
               <Bar 
                 key={vrsta}
                 dataKey={vrsta}
                 stackId="a"
+                barSize={30} 
                 fill={['#f59e0b', '#06b6d4', '#4c78a8', '#e84a5f', '#6c5b7b'][index % 5]}
                 name={vrsta + ' (KM)'}
               />
             ))}
           </BarChart>
-        </ResponsiveContainer>
+        </div>
       </div>
-      
+
       <hr className="my-8" />
 
       {user?.role === "administrator" && ( 
         <div className="mb-8">
-          <h3 className="font-semibold mb-2">Po organizatoru (Bruto Zarada)</h3>
-          <ResponsiveContainer width="100%" height={300}>
-            <BarChart data={revenueData.poOrganizatoruBruto}>
+          <h3 className="font-semibold mb-2">Po organizatoru (Bruto promet)</h3>
+            <div className="overflow-x-auto">
+            <BarChart 
+                data={revenueData.poOrganizatoruBruto}
+                width={revenueData.poOrganizatoruBruto.length * 150 + 100} 
+                height={300}
+                margin={{ top: 20, right: 20, left: 10, bottom: 5 }}
+            >
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis dataKey="organizator" />
-              <YAxis />
-              <Tooltip formatter={(v) => `${v.toFixed(2)} KM`} /> 
+              <YAxis tickFormatter={(v) => formatCurrency(v, '')} />
+              <Tooltip formatter={customTooltipFormatter} /> 
               <Legend />
               <Bar 
                 dataKey="zarada" 
@@ -336,15 +459,20 @@ const RevenueStats = () => {
                 name="Bruto Zarada (KM)" 
               />
             </BarChart>
-          </ResponsiveContainer>
+          </div>
         </div>
       )}
 
       {user?.role === "administrator" && revenueData.poOrganizatoruPostotci.length > 0 && ( 
         <div className="mb-8">
-          <h3 className="font-semibold mb-2">Provizija Platforme (Administratora) (%)</h3>
-          <ResponsiveContainer width="100%" height={300}>
-            <BarChart data={revenueData.poOrganizatoruPostotci}>
+          <h3 className="font-semibold mb-2">Provizija aplikacije (Administratora) (%)</h3>
+            <div className="overflow-x-auto">
+            <BarChart 
+                data={revenueData.poOrganizatoruPostotci}
+                width={revenueData.poOrganizatoruPostotci.length * 150 + 100} 
+                height={300}
+                margin={{ top: 20, right: 20, left: 10, bottom: 5 }}
+            >
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis dataKey="organizator" />
               <YAxis 
@@ -359,7 +487,7 @@ const RevenueStats = () => {
                 name="Provizija Platforme (%)" 
               />
             </BarChart>
-          </ResponsiveContainer>
+          </div>
         </div>
       )}
       
@@ -378,7 +506,7 @@ const RevenueStats = () => {
                 </div>
                 <div className="text-right">
                   <p className="text-green-600 font-bold">
-                    Neto prihod aplikacije: {item.netoIznos.toFixed(2)} KM
+                    Neto prihod aplikacije: {formatCurrency(item.netoIznos)}
                   </p>
                   <p className="text-sm text-gray-500">
                     Neto udio aplikacije: {item.netoPostotak.toFixed(2)} %
@@ -396,10 +524,10 @@ const RevenueStats = () => {
 
         {user?.role === "administrator" ? (
           <>
-            <p className="text-xl text-gray-700 font-bold">Ukupna **BRUTO** zarada: <span className="ml-2">{revenueData.ukupno.toFixed(2)} KM</span></p>
+            <p className="text-xl text-gray-700 font-bold">Ukupan **BRUTO** prihod: <span className="ml-2">{formatCurrency(revenueData.ukupno)}</span></p>
             <p className="text-xl text-green-700 font-bold">
-              Ukupna **NETO** zarada: 
-              <span className="ml-2">{revenueData.netoZarada.toFixed(2)} KM</span> 
+              Ukupan **NETO** prihod: 
+              <span className="ml-2">{formatCurrency(revenueData.netoZarada)}</span> 
             </p>
             {revenueData.ukupniPostotakAplikacije > 0 && (
                 <p className="text-xl text-gray-500 font-bold mt-1">
@@ -409,7 +537,7 @@ const RevenueStats = () => {
           </>
         ) : (
           <p>
-            Ukupna zarada: <span className="text-blue-700">{revenueData.ukupno.toFixed(2)} KM</span>
+            Ukupan profit: <span className="text-blue-700">{formatCurrency(revenueData.ukupno)}</span>
           </p>
         )}
       </div>
