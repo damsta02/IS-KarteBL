@@ -12,6 +12,8 @@ import java.util.concurrent.ThreadPoolExecutor;
 @SpringBootApplication
 public class    KarteBlBackendAplikacijaApplication {
 
+    public static boolean fazaRazvoja = true;
+
     public static void main(String[] args) {
         SpringApplication.run(KarteBlBackendAplikacijaApplication.class, args);
         
