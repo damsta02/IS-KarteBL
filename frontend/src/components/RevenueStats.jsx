@@ -343,7 +343,7 @@ const RevenueStats = () => {
             <YAxis tickFormatter={(v) => formatCurrency(v, '')} />
             <Tooltip formatter={customTooltipFormatter} />
             <Legend />
-            <Bar dataKey="zarada" fill="#3b82f6" name="Zarada (KM)" />
+            <Bar dataKey="zarada" fill="#3b82f6" name="Promet (KM)" />
           </BarChart>
         </div>
       </div>
@@ -377,7 +377,7 @@ const RevenueStats = () => {
                     }} 
             />
             <Legend />
-            <Bar dataKey="zarada" fill="#10b981" name="Zarada (KM)" />
+            <Bar dataKey="zarada" fill="#10b981" name="Promet (KM)" />
           </BarChart>
         </div>
       </div>
@@ -410,7 +410,7 @@ const RevenueStats = () => {
             <XAxis 
               type="number" 
               tickFormatter={(v) => formatCurrency(v, '')} 
-              label={{ value: 'Zarada (KM)', position: 'top', offset: 0 }}
+              label={{ value: 'Promet (KM)', position: 'top', offset: 0 }}
               orientation="top"
             />
             
@@ -456,7 +456,7 @@ const RevenueStats = () => {
               <Bar 
                 dataKey="zarada" 
                 fill="#ef4444" 
-                name="Bruto Zarada (KM)" 
+                name="Bruto promet (KM)" 
               />
             </BarChart>
           </div>
@@ -484,7 +484,7 @@ const RevenueStats = () => {
               <Bar 
                 dataKey="postotak" 
                 fill="#4c78a8" 
-                name="Provizija Platforme (%)" 
+                name="Provizija aplikacije (%)" 
               />
             </BarChart>
           </div>
@@ -546,3 +546,4 @@ const RevenueStats = () => {
 };
 
 export default RevenueStats;
+
