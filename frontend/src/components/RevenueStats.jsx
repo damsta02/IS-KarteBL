@@ -465,7 +465,7 @@ const RevenueStats = () => {
 
       {user?.role === "administrator" && revenueData.poOrganizatoruPostotci.length > 0 && ( 
         <div className="mb-8">
-          <h3 className="font-semibold mb-2">Provizija aplikacije (Administratora) (%)</h3>
+          <h3 className="font-semibold mb-2">Promet aplikacije (Administratora) (%)</h3>
             <div className="overflow-x-auto">
             <BarChart 
                 data={revenueData.poOrganizatoruPostotci}
@@ -484,7 +484,7 @@ const RevenueStats = () => {
               <Bar 
                 dataKey="postotak" 
                 fill="#4c78a8" 
-                name="Provizija aplikacije (%)" 
+                name="Promet aplikacije (%)" 
               />
             </BarChart>
           </div>
@@ -493,7 +493,7 @@ const RevenueStats = () => {
       
       {user?.role === "administrator" && revenueData.detaljniNetoPoOrganizatoru.length > 0 && (
         <div className="mt-10 p-6 bg-gray-50 rounded-lg shadow-inner">
-          <h3 className="text-xl font-bold mb-4 text-blue-700">Neto prihod aplikacije (administratora) po organizatoru</h3>
+          <h3 className="text-xl font-bold mb-4 text-blue-700">Neto promet aplikacije (administratora) po organizatoru</h3>
           
           <div className="space-y-4">
             {revenueData.detaljniNetoPoOrganizatoru.map((item) => (
@@ -506,10 +506,10 @@ const RevenueStats = () => {
                 </div>
                 <div className="text-right">
                   <p className="text-green-600 font-bold">
-                    Neto prihod aplikacije: {formatCurrency(item.netoIznos)}
+                    Neto promet aplikacije: {formatCurrency(item.netoIznos)}
                   </p>
                   <p className="text-sm text-gray-500">
-                    Neto udio aplikacije: {item.netoPostotak.toFixed(2)} %
+                    Neto promet aplikacije: {item.netoPostotak.toFixed(2)} %
                   </p>
                 </div>
               </div>
@@ -524,20 +524,20 @@ const RevenueStats = () => {
 
         {user?.role === "administrator" ? (
           <>
-            <p className="text-xl text-gray-700 font-bold">Ukupan **BRUTO** prihod: <span className="ml-2">{formatCurrency(revenueData.ukupno)}</span></p>
+            <p className="text-xl text-gray-700 font-bold">Ukupan **BRUTO** promet: <span className="ml-2">{formatCurrency(revenueData.ukupno)}</span></p>
             <p className="text-xl text-green-700 font-bold">
-              Ukupan **NETO** prihod: 
+              Ukupan **NETO** promet: 
               <span className="ml-2">{formatCurrency(revenueData.netoZarada)}</span> 
             </p>
             {revenueData.ukupniPostotakAplikacije > 0 && (
                 <p className="text-xl text-gray-500 font-bold mt-1">
-                    Prosječna provizija aplikacije: {revenueData.ukupniPostotakAplikacije.toFixed(2)} %
+                    Prosječan promet aplikacije: {revenueData.ukupniPostotakAplikacije.toFixed(2)} %
                 </p>
             )}
           </>
         ) : (
           <p>
-            Ukupan profit: <span className="text-blue-700">{formatCurrency(revenueData.ukupno)}</span>
+            Ukupan promet: <span className="text-blue-700">{formatCurrency(revenueData.ukupno)}</span>
           </p>
         )}
       </div>
