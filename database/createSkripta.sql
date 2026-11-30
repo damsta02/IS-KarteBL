@@ -311,3 +311,8 @@ SET character_set_client = @saved_cs_client;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
 -- Dump completed on 2025-12-22 15:42:26
+
+-- Keep approved demo events upcoming so they appear on the public home page.
+UPDATE `dogadjaj`
+SET `datum` = DATE_ADD(CURDATE(), INTERVAL (30 + MOD(`id`, 15)) DAY)
+WHERE `odobren` = 'aktivan' AND `datum` < CURDATE();

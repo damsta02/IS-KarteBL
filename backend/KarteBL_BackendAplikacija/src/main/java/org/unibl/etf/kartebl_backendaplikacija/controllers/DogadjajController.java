@@ -18,11 +18,9 @@ import org.unibl.etf.kartebl_backendaplikacija.models.entities.TransakcijaEntity
 import org.unibl.etf.kartebl_backendaplikacija.models.request.DogadjajRequest;
 import org.unibl.etf.kartebl_backendaplikacija.models.single_dto.SingleDogadjajDto;
 import org.unibl.etf.kartebl_backendaplikacija.services.DogadjajService;
+import org.unibl.etf.kartebl_backendaplikacija.services.impl.SlikaStorageService;
 
-import java.io.File;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
+import java.io.IOException;
 import java.util.List;
 
 @RestController
@@ -30,6 +28,8 @@ import java.util.List;
 public class DogadjajController extends CrudController<Integer, DogadjajRequest, DogadjajDto, SingleDogadjajDto> {
     @Autowired
     DogadjajService dogadjajService;
+    @Autowired
+    SlikaStorageService slikaStorageService;
     public DogadjajController(DogadjajService dogadjajService) {
         super(dogadjajService, DogadjajDto.class, SingleDogadjajDto.class);
     }
@@ -43,14 +43,12 @@ public class DogadjajController extends CrudController<Integer, DogadjajRequest,
     }
 
     @GetMapping("/dogadjaj/{id}/slika")
-    public ResponseEntity<byte[]> getSlikaZaDogadjaj(@PathVariable Integer id)throws Exception{
+    public ResponseEntity<byte[]> getSlikaZaDogadjaj(@PathVariable Integer id) throws IOException {
         SingleDogadjajDto dogadjaj = dogadjajService.findById(id, SingleDogadjajDto.class);
-
-        Path path= Paths.get(dogadjaj.getPutanjaDoSlike());
-
         HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.parseMediaType(dogadjaj.getTipSlike()));  // ili odgovarajući tip slike (PNG, GIF...)
-        return new ResponseEntity<>(Files.readAllBytes(path), headers, HttpStatus.OK);
+        headers.setContentType(MediaType.parseMediaType(dogadjaj.getTipSlike()));
+        headers.setCacheControl("public, max-age=3600");
+        return new ResponseEntity<>(slikaStorageService.load(dogadjaj.getPutanjaDoSlike()), headers, HttpStatus.OK);
 
     }
 

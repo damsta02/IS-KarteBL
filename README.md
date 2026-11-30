@@ -40,6 +40,12 @@ mysql -u root -p < database/createSkripta.sql
 
 Enter your MySQL password when prompted. The script creates `kartebl_baza`, its tables, and sample data. It also contains `DROP TABLE IF EXISTS`, so running it again against a database in use can delete existing tables and data. Use it for a local development database and keep a backup of any data you need.
 
+If the database already exists, update only the bundled demo event dates without recreating the database:
+
+```bash
+mysql -u root -p < database/updateDemoEventDates.sql
+```
+
 The backend configuration in `backend/KarteBL_BackendAplikacija/src/main/resources/application.properties` currently expects MySQL on `localhost`, database `kartebl_baza`, username `root`, and password `root`. If your MySQL credentials differ, update `spring.datasource.username` and `spring.datasource.password` before starting the backend.
 
 ## Run the application
@@ -135,6 +141,12 @@ mysql -u root -p < database/createSkripta.sql
 ```
 
 Unesite MySQL lozinku kada se to zatraži. Skripta kreira bazu `kartebl_baza`, njene tabele i probne podatke. Sadrži i naredbu `DROP TABLE IF EXISTS`, pa njeno ponovno pokretanje nad bazom koja se koristi može obrisati postojeće tabele i podatke. Koristite je za lokalnu razvojnu bazu i sačuvajte kopiju podataka koji su vam potrebni.
+
+Ako baza već postoji, datume samo probnih događaja možete ažurirati bez ponovnog kreiranja baze:
+
+```bash
+mysql -u root -p < database/updateDemoEventDates.sql
+```
 
 Konfiguracija backenda u `backend/KarteBL_BackendAplikacija/src/main/resources/application.properties` trenutno očekuje MySQL na adresi `localhost`, bazu `kartebl_baza`, korisničko ime `root` i lozinku `root`. Ako se vaši MySQL podaci razlikuju, pre pokretanja backenda izmenite `spring.datasource.username` i `spring.datasource.password`.
 

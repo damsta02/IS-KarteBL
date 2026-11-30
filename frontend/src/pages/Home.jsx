@@ -6,6 +6,7 @@ import expired from "../components/Expired";
 const Home = ({ updateRoutes }) => {
   const [events, setEvents] = useState([]);
   const [errorMessage, setErrorMessage] = useState('');
+  const [isLoading, setIsLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
   const eventsPerPage = 15;     //broj dogadjaja po stranici
 
@@ -20,6 +21,7 @@ useEffect(() => {
   }, []);
 
 const fetchAllEvents = () => {
+  setIsLoading(true);
   axios
     .get('http://localhost:9000/dogadjaji')
     .then((response) => {
@@ -34,7 +36,11 @@ const fetchAllEvents = () => {
       setErrorMessage('');
     })
     .catch((error) => {
-      setErrorMessage('An error occurred while fetching events.');
+      console.error('Greška pri učitavanju događaja:', error);
+      setErrorMessage('Događaji trenutno nisu dostupni. Provjerite da li backend radi na portu 9000.');
+    })
+    .finally(() => {
+      setIsLoading(false);
     });
 };
 
@@ -56,12 +62,17 @@ const activeEvents = events.filter(
 const indexOfLastEvent = currentPage * eventsPerPage;
 const indexOfFirstEvent = indexOfLastEvent - eventsPerPage;
 const currentEvents = activeEvents.slice(indexOfFirstEvent, indexOfLastEvent);
+const pageCount = Math.ceil(activeEvents.length / eventsPerPage);
 
 
 
   return (
     <div className="flex flex-wrap justify-center items-center">
-      {currentEvents.length > 0 ? (
+      {isLoading ? (
+        <p className="w-full text-center py-12">Učitavanje događaja…</p>
+      ) : errorMessage ? (
+        <p className="w-full text-center py-12 text-red-600">{errorMessage}</p>
+      ) : currentEvents.length > 0 ? (
   currentEvents.map((event, index) => (
     ((event.odobren === "aktivan")&&(!expired(event))) && (
       <Event
@@ -74,10 +85,8 @@ const currentEvents = activeEvents.slice(indexOfFirstEvent, indexOfLastEvent);
     )
   ))
 ) : (
-  <p>Loading events</p>
+  <p className="w-full text-center py-12">Trenutno nema aktivnih budućih događaja.</p>
 )}
-
-      {errorMessage && <p style={{ color: "red" }}>{errorMessage}</p>}
         
 {/*  Dugmad za stranice */}
         <div className="w-full flex justify-center mt-6 mb-5 space-x-4">
@@ -90,12 +99,12 @@ const currentEvents = activeEvents.slice(indexOfFirstEvent, indexOfLastEvent);
   </button>
 
   <span className="text-lg font-semibold">
-    Stranica {currentPage} / {Math.ceil(activeEvents.length / eventsPerPage)}
+    Stranica {currentPage} / {Math.max(pageCount, 1)}
   </span>
 
   <button
-    onClick={() => setCurrentPage(prev => Math.min(prev + 1, Math.ceil(activeEvents.length / eventsPerPage)))}
-    disabled={currentPage === Math.ceil(activeEvents.length / eventsPerPage)}
+    onClick={() => setCurrentPage(prev => Math.min(prev + 1, pageCount))}
+    disabled={pageCount === 0 || currentPage === pageCount}
     className="px-4 py-2 bg-blue-500 text-white rounded disabled:opacity-50"
   >
     Sljedeća →

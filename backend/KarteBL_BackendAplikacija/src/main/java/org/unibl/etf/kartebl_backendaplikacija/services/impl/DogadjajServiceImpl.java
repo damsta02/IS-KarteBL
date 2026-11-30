@@ -15,7 +15,7 @@ import org.unibl.etf.kartebl_backendaplikacija.models.request.DogadjajRequest;
 import org.unibl.etf.kartebl_backendaplikacija.repositories.DogadjajRepository;
 import org.unibl.etf.kartebl_backendaplikacija.services.DogadjajService;
 
-import java.io.*;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -26,6 +26,8 @@ public class DogadjajServiceImpl extends CrudJpaService<DogadjajEntity, Integer>
     DogadjajRepository dogadjajRepository;
     @Autowired
     ModelMapper modelMapper;
+    @Autowired
+    SlikaStorageService slikaStorageService;
     public DogadjajServiceImpl(DogadjajRepository dogadjajRepository, ModelMapper modelMapper) {
         super(dogadjajRepository,modelMapper, DogadjajEntity.class);
 
@@ -48,39 +50,23 @@ public class DogadjajServiceImpl extends CrudJpaService<DogadjajEntity, Integer>
         organizatorEntity.setId(podaci.getOrganizatorId());
         dogadjaj.setOrganizator(organizatorEntity);
         dogadjaj.setOdobren(podaci.getOdobren());
-        dogadjaj.setTipSlike(slika.getContentType());
         try {
-            byte[] slikaFile = slika.getBytes();
             dogadjaj=dogadjajRepository.saveAndFlush(dogadjaj);
-            String ekstenzija="";
-            if(slika.getContentType().equals("image/jpeg"))
-                ekstenzija=".jpg";
-            else ekstenzija=".png";
-            dogadjaj.setPutanjaDoSlike("KarteBL_BackendAplikacija\\src\\main\\resources\\Slike\\"+dogadjaj.getId()+ekstenzija);
-            try{
-                FileOutputStream fileOutputStream=new FileOutputStream(dogadjaj.getPutanjaDoSlike());
-                fileOutputStream.write(slikaFile,0,slikaFile.length);
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
+            dogadjaj.setPutanjaDoSlike(slikaStorageService.save(dogadjaj.getId(), slika));
+            dogadjaj.setTipSlike(slika.getContentType());
             dogadjajRepository.save(dogadjaj);
             DogadjajDto response = new DogadjajDto();
             modelMapper.map(dogadjaj, response);
             return response;
 
 
-        }catch (Exception e){
-            e.printStackTrace();
-            return null;
+        }catch (IOException e){
+            throw new IllegalStateException("Slika događaja nije mogla biti sačuvana.", e);
         }
     }
     public DogadjajDto update( Integer id,  DogadjajRequest podaci,  MultipartFile slika)
     {
-        if (!dogadjajRepository.existsById(id))
-            throw new NotFoundException();
-
-        DogadjajEntity dogadjaj = new DogadjajEntity();
-        dogadjaj.setId(id);
+        DogadjajEntity dogadjaj = dogadjajRepository.findById(id).orElseThrow(NotFoundException::new);
         dogadjaj.setDatum(podaci.getDatum());
         dogadjaj.setNaziv(podaci.getNaziv());
         dogadjaj.setVrijeme(podaci.getVrijeme());
@@ -93,27 +79,20 @@ public class DogadjajServiceImpl extends CrudJpaService<DogadjajEntity, Integer>
         organizatorEntity.setId(podaci.getOrganizatorId());
         dogadjaj.setOrganizator(organizatorEntity);
         dogadjaj.setOdobren(podaci.getOdobren());
-        dogadjaj.setTipSlike(slika.getContentType());
-        String ekstenzija="";
-        if (slika.getContentType().equals("image/jpeg"))
-            ekstenzija=".jpg";
-        else ekstenzija=".png";
         try {
-            byte[] slikaFile = slika.getBytes();
-            dogadjaj=dogadjajRepository.saveAndFlush(dogadjaj);
-            dogadjaj.setPutanjaDoSlike("KarteBL_BackendAplikacija\\src\\main\\resources\\Slike\\"+dogadjaj.getId()+ekstenzija);
+            if (slika != null && !slika.isEmpty()) {
+                dogadjaj.setPutanjaDoSlike(slikaStorageService.save(id, slika));
+                dogadjaj.setTipSlike(slika.getContentType());
+            }
             dogadjajRepository.save(dogadjaj);
-            FileOutputStream fileOutputStream=new FileOutputStream(dogadjaj.getPutanjaDoSlike());
-            fileOutputStream.write( slikaFile,0,slikaFile.length);
 
             DogadjajDto response = new DogadjajDto();
             modelMapper.map(dogadjaj, response);
             return response;
 
 
-        }catch (Exception e){
-            e.printStackTrace();
-            return null;
+        }catch (IOException e){
+            throw new IllegalStateException("Slika događaja nije mogla biti sačuvana.", e);
         }
 
     }
